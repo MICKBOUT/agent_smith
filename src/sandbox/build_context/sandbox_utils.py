@@ -166,6 +166,7 @@ class SafeBuiltins:
         "ZeroDivisionError": ZeroDivisionError,
         "IndexError": IndexError,
         "KeyError": KeyError,
+        "OSError": OSError,
 
         # classes
         "__build_class__": __build_class__,

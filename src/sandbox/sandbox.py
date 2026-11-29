@@ -249,7 +249,8 @@ class Sandbox:
                 [" ".join(self.authorized_imports), "--single"],
                 self.timeout,
                 self.max_memory,
-                code
+                code,
+                self.allowed_directories,
             )
 
         except subprocess.TimeoutExpired:

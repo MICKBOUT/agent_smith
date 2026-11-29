@@ -1,7 +1,9 @@
 import unittest
 
-from sandbox import SandboxConfig, Sandbox
 import time
+import tempfile
+from pathlib import Path
+from sandbox import SandboxConfig, Sandbox
 
 
 class SandboxTests(unittest.TestCase):
@@ -63,6 +65,30 @@ class SandboxTests(unittest.TestCase):
                     print(f"Found {memory} for target {target}!\n\x1b[0m", flush=True)
                     self.assertTrue(target in range(memory - 5, memory + 5))
                     break
+
+    def test_directories_access(self):
+        print("\x1b[92m\n\n[TEST] Allowed Directories\x1b[0m")
+
+        with tempfile.TemporaryDirectory(prefix="sandbox-allowed-") as directory:
+            allowed_directory = Path(directory)
+            allowed_directory.chmod(0o755)
+            test_file = allowed_directory / "file.txt"
+            test_file.write_text("sandbox filesystem test", encoding="utf-8")
+
+            test_content = [
+                ([], 1),
+                ([str(allowed_directory)], 0),
+            ]
+
+            for auth, target_ret in test_content:
+                print("Authorized paths: \x1b[34m", auth, "\x1b[0m")
+                print("Tested access: \x1b[34m", test_file, "\x1b[0m\n")
+                sanbdox = Sandbox(SandboxConfig(authorized_imports=["os"], allowed_directories=auth), quiet=True)
+                result = sanbdox.execute(
+                    "import os\n"
+                    f"if not os.path.isfile({str(test_file)!r}): raise OSError"
+                )
+                self.assertEqual(result.returncode, target_ret)
 
 
 if __name__ == "__main__":

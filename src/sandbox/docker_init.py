@@ -41,7 +41,8 @@ class Container:
             )
 
     def run(self, args: list[str], timeout: int,
-            max_memory: int, code: str) -> subprocess.CompletedProcess:
+            max_memory: int, code: str,
+            allowed_directories: list[str]) -> subprocess.CompletedProcess:
         """
         execute a single bloc of python code in an isolated
         environnment.
@@ -51,6 +52,7 @@ class Container:
             timeout: the timout limit for the process.
             max_memory: limit of memory which can be allocate.
             code: the code to be executed.
+            allowed_directories: host directories to mount read-only.
 
         Returns:
             CompletedProcess: the result of the process.
@@ -59,6 +61,8 @@ class Container:
         # stdout is reserved for MCP JSON-RPC when called by the MCP server.
         if self.kwargs.get("quiet") is not True:
             print(self.MSG, file=sys.stderr)
+
+        directory_mounts = self._allowed_directory_mounts(allowed_directories)
 
         with tempfile.TemporaryDirectory(prefix="sandbox-control-") as directory:
             socket_path = Path(directory) / "final-answer.sock"
@@ -77,8 +81,11 @@ class Container:
                 "--network=none",
                 "--mount",
                 f"type=bind,source={directory},target={CONTROL_DIRECTORY}",
-                IMAGE_NAME, "python", "worker.py", *args, FINAL_ANSWER_SOCKET,
             ]
+            command.extend(directory_mounts)
+            command.extend(
+                [IMAGE_NAME, "python", "worker.py", *args, FINAL_ANSWER_SOCKET]
+            )
             try:
                 result = subprocess.run(
                     command,
@@ -130,6 +137,8 @@ class Container:
         if memory_mb <= 0:
             raise ValueError("max_memory_mb must be greater than zero")
 
+        directory_mounts = self._allowed_directory_mounts(allowed_directories)
+
         container_name = f"agent-smith-repl-{uuid4().hex[:12]}"
 
         command = [
@@ -153,6 +162,24 @@ class Container:
             ),
         ]
 
+        command.extend(directory_mounts)
+        command.extend(
+            [IMAGE_NAME, "python", "-B", "-u", "worker.py", *args]
+        )
+
+        if self.kwargs.get("quiet") is not True:
+            print(self.MSG)
+
+        process = subprocess.Popen(
+            command,
+            stdin=subprocess.DEVNULL,
+        )
+        return process, container_name
+
+    @staticmethod
+    def _allowed_directory_mounts(allowed_directories: list[str]) -> list[str]:
+        """Build read-only Docker bind mounts for existing host directories."""
+        mounts = []
         for directory in allowed_directories:
             configured_directory = Path(directory).expanduser()
             if not configured_directory.is_absolute():
@@ -165,27 +192,18 @@ class Container:
                 raise SandboxError(
                     f"Allowed directory does not exist: {directory}"
                 )
-            command.extend(
+
+            mounts.extend(
                 [
                     "--mount",
                     (
                         "type=bind,"
                         f"source={host_directory},"
-                        f"target={directory},readonly"
+                        f"target={host_directory},readonly"
                     ),
                 ]
             )
-
-        command.extend(
-            [IMAGE_NAME, "python", "-B", "-u", "worker.py", *args]
-        )
-
-        print(self.MSG)
-        process = subprocess.Popen(
-            command,
-            stdin=subprocess.DEVNULL,
-        )
-        return process, container_name
+        return mounts
 
     @staticmethod
     def stop_interactive(
