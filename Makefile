@@ -31,8 +31,12 @@ run-model_lst:
 lint:
 	uv run flake8 . $(FLAKE8_EXCLUDE)
 	uv run mypy . $(MYPY_EXCLUDE)
+
 sandbox-test:
-	uv run src/sandbox/tests/main.py
+	uv run tests/sandbox_tests.py
+
+mcp-tools-test:
+	PYTHONPATH=. TESTBED_PATH=/tmp uv run python tests/mcp_tools_tests.py
 
 
 lint-strict: install
