@@ -1,4 +1,5 @@
 import json
+import hashlib
 import socket
 import subprocess
 import tempfile
@@ -7,9 +8,9 @@ import sys
 from pathlib import Path
 from uuid import uuid4
 
-from models import SandboxError
+from agent_common.models import SandboxError
 
-IMAGE_NAME = "agent-smith-sandbox:local"
+IMAGE_NAME = "agent-smith-sandbox"
 CONTROL_DIRECTORY = "/run/sandbox-control"
 CONTROL_SOCKET = f"{CONTROL_DIRECTORY}/sandbox.sock"
 FINAL_ANSWER_SOCKET = f"{CONTROL_DIRECTORY}/final-answer.sock"
@@ -21,7 +22,7 @@ class Container:
     environnement with docker
     """
 
-    MSG = "\033[34mLoading of container...\033[0m"
+    MSG = "\033[34mBuilding sandbox image...\033[0m"
 
     def __init__(self, **kwargs) -> None:
         """First build of the container"""

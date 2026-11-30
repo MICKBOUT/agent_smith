@@ -2,7 +2,6 @@ import json
 import socket
 from typing import Any, Callable
 
-
 Builtins = dict[str, object]
 NameSpace = dict[str, Builtins]
 FINAL_ANSWER_MAX_BYTES = 200_000
