@@ -27,19 +27,18 @@ run-swebench:
 	cd $(SRC) && uv run python -m agent_swebench
 
 lint:
-	uv run flake8 . $(FLAKE8_EXCLUDE)
-	uv run mypy . $(MYPY_EXCLUDE)
+	env -u VIRTUAL_ENV uv run flake8 . $(FLAKE8_EXCLUDE)
+	env -u VIRTUAL_ENV uv run mypy . $(MYPY_EXCLUDE)
 
 sandbox-test:
-	uv run tests/sandbox_tests.py
+	cd $(SRC) && env -u VIRTUAL_ENV uv run ../tests/sandbox_tests.py
+
+lint-strict: install
+	env -u VIRTUAL_ENV uv run flake8 . $(FLAKE8_EXCLUDE)
+	env -u VIRTUAL_ENV uv run mypy . --strict $(MYPY_EXCLUDE)
 
 mcp-tools-test:
 	PYTHONPATH=. TESTBED_PATH=/tmp uv run python tests/mcp_tools_tests.py
-
-
-lint-strict: install
-	uv run flake8 . $(FLAKE8_EXCLUDE)
-	uv run mypy . --strict $(MYPY_EXCLUDE)
 
 clean:
 

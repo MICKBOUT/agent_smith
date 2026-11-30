@@ -3,7 +3,7 @@ import unittest
 import time
 import tempfile
 from pathlib import Path
-from sandbox import SandboxConfig, Sandbox
+from agent_common.sandbox import SandboxConfig, Sandbox
 
 
 class SandboxTests(unittest.TestCase):
