@@ -2,7 +2,8 @@ import unittest
 
 import time
 import tempfile
-from pathlib import Pathfucfrom sandbox import SandboxConfig, Sandbox
+from pathlib import Path
+from sandbox import SandboxConfig, Sandbox
 
 
 class SandboxTests(unittest.TestCase):
