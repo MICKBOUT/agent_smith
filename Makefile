@@ -30,6 +30,7 @@ lint:
 	env -u VIRTUAL_ENV uv run flake8 . $(FLAKE8_EXCLUDE)
 	env -u VIRTUAL_ENV uv run mypy . $(MYPY_EXCLUDE)
 
+
 sandbox-test:
 	cd $(SRC) && env -u VIRTUAL_ENV uv run ../tests/sandbox_tests.py
 
@@ -40,8 +41,11 @@ lint-strict: install
 mcp-tools-test:
 	PYTHONPATH=. TESTBED_PATH=/tmp uv run python tests/mcp_tools_tests.py
 
-clean:
+test:
+	cd $(SRC) && env -u VIRTUAL_ENV uv run ../tests/sandbox_tests.py
+	PYTHONPATH=. TESTBED_PATH=/tmp uv run python tests/mcp_tools_tests.py
 
+clean:
 	uv clean
 	rm -rf $(VENV) $(CACHE)
 	find . -type d -name "__pycache__" -exec rm -rf {} +

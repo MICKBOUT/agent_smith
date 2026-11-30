@@ -2,12 +2,14 @@ import unittest
 import tempfile
 from pathlib import Path
 import os
+import subprocess
 from mcp_tools_swebench import (
     read_file,
     edit_file,
     list_files,
     search_code,
     search_function_or_class_definition_in_code,
+    run_command
 )
 
 
@@ -153,20 +155,23 @@ class MCPToolsTests(unittest.TestCase):
             self.assertEqual(expected, test)
             print(f"\x1b[32mTEST {i} - PASS \x1b[0m")
 
-    # def test_run_command(self):
-    #     print("\x1b[92m\n\n[TEST] run_command()\x1b[0m")
-    #     test_content = [
-    #         (
-    #             f"cd {str(self.test_dir)}; tree -a",
-    #             run_command("tree", f"{str(self.test_dir)}")
-    #         )
-    #     ]
+    def test_run_command(self):
+        print("\x1b[92m\n\n[TEST] run_command()\x1b[0m")
+        test_content = [
+            (
+                f"cd {str(self.repo_path)}; tree -a",
+                run_command("tree", f"{str(self.repo_path)}")[0]
+            ),
+            (
+                f"cd {str(self.repo_path)}; python3 -c 'for i in range(8): print(i)'",
+                run_command("python3 -c 'for i in range(8): print(i)'", f"{str(self.repo_path)}")[0]
+            )
+        ]
 
-    #     for i, (command, test) in enumerate(test_content, start=1):
-    #         # expected_result = subprocess.run(command)
-    #         self.assertEqual(..., ...)
-    #         print(run_command("tree -a", f"{self.test_dir.name}")[0])
-    #         print(f"\x1b[32mTEST {i} - PASS \x1b[0m")
+        for i, (command, test) in enumerate(test_content, start=1):
+            expected_result = subprocess.run(command, shell=True, capture_output=True).stdout.decode("utf-8")
+            self.assertEqual(expected_result, test)
+            print(f"\x1b[32mTEST {i} - PASS \x1b[0m")
 
 
 if __name__ == "__main__":
