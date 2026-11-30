@@ -21,7 +21,7 @@ class SandboxTests(unittest.TestCase):
             print("Tested imports:\x1b[34m", ", ".join(imp), "\x1b[0m")
             sandbox = Sandbox(SandboxConfig(authorized_imports=imp), quiet=True)
             self.assertEqual(sandbox.execute(code).returncode, ret)
-            print("\x1b[32m - test ok\n\x1b[0m")
+            print("\x1b[32m - PASS\n\x1b[0m")
 
     def test_timout(self):
         print("\x1b[92m\n\n[TEST] Timout Limit\x1b[0m", flush=True)
@@ -82,13 +82,14 @@ class SandboxTests(unittest.TestCase):
 
             for auth, target_ret in test_content:
                 print("Authorized paths: \x1b[34m", auth, "\x1b[0m")
-                print("Tested access: \x1b[34m", test_file, "\x1b[0m\n")
+                print("Tested access: \x1b[34m", test_file, "\x1b[0m")
                 sanbdox = Sandbox(SandboxConfig(authorized_imports=["os"], allowed_directories=auth), quiet=True)
                 result = sanbdox.execute(
                     "import os\n"
                     f"if not os.path.isfile({str(test_file)!r}): raise OSError"
                 )
                 self.assertEqual(result.returncode, target_ret)
+                print("\x1b[32m - PASS\x1b[0m\n")
 
 
 if __name__ == "__main__":
