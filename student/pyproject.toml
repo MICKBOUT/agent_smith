@@ -1,10 +1,9 @@
-[build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
-
 [project]
-name = "agent-mbpp"
+name = "agent-smith"
 version = "0.1.0"
+readme = "../README.md"
+requires-python = ">=3.10"
+
 dependencies = [
     "dotenv>=0.9.9",
     "fastmcp>=4.1.8",
@@ -15,9 +14,14 @@ dependencies = [
     "tiktoken>=0.9.0",
 ]
 
+[tool.flake8]
+extend-ignore = ["E501"]
+
 [project.scripts]
+sandbox = "sandbox.sandbox:main"
 agent_mbpp = "agent_mbpp.__main__:main"
 agent_swebench = "agent_swebench.__main__:main"
+
 
 [tool.hatch.build.targets.wheel]
 packages = ["agent_mbpp", "agent_swebench", "agent_common"]
