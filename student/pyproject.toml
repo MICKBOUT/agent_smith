@@ -1,7 +1,10 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [project]
 name = "agent-smith"
 version = "0.1.0"
-readme = "../README.md"
 requires-python = ">=3.10"
 
 dependencies = [
@@ -17,11 +20,13 @@ dependencies = [
 [tool.flake8]
 extend-ignore = ["E501"]
 
+[tool.uv]
+package = true
+
 [project.scripts]
 sandbox = "sandbox.sandbox:main"
 agent_mbpp = "agent_mbpp.__main__:main"
 agent_swebench = "agent_swebench.__main__:main"
-
 
 [tool.hatch.build.targets.wheel]
 packages = ["agent_mbpp", "agent_swebench", "agent_common"]
