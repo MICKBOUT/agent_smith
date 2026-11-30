@@ -1,16 +1,25 @@
-from .openai_api import ChatApi
-from ..config import SYSTEM_PROMPT_MBPP, DEFAULT_REQUEST_TIMEOUT
-from ..models import MBPPTaskInput, LLmGenerationOutput
-from ..config import Provider, DEFAULT_PROVIDER
-from ..utils import getTest
+from agent_common.api.openai_api import ChatApi
+from agent_common.config import (
+    SYSTEM_PROMPT_MBPP,
+    MAX_INPUT_TOKENS_MBPP,
+    MAX_OUTPUT_TOKENS_MBPP,
+    Provider,
+    DEFAULT_PROVIDER,
+)
+from agent_common.models import MBPPTaskInput
+from agent_common.utils import getTest
 
 BLUE_LOG_STR = "\033[34m[LOG]\033[0m"
 
 
 class ChatApiMbpp(ChatApi):
+    MAX_INPUT_TOKENS = MAX_INPUT_TOKENS_MBPP
+    MAX_OUTPUT_TOKENS = MAX_OUTPUT_TOKENS_MBPP
+
     def __init__(self, question: MBPPTaskInput, llm_provider: Provider):
         self.setProvider(llm_provider)
         self._setQuestion(question)
+        self._setTools()
 
     def _setQuestion(self, question: MBPPTaskInput) -> None:
         super()._setQuestion()
@@ -25,12 +34,8 @@ class ChatApiMbpp(ChatApi):
             },
         ]
 
-    def generateSandboxCode(self, timeout: float = DEFAULT_REQUEST_TIMEOUT) -> LLmGenerationOutput:
-        # client http so regenerate each time for connection timeout issue
-        request_timeout = min(timeout, DEFAULT_REQUEST_TIMEOUT)
-        with self._getClient(request_timeout) as client:
-            output = self._genCode(client)
-        return output
+    def _getSandboxIntput(self, code) -> str:
+        return "\n".join([*self.question.test_imports, code])
 
 
 if __name__ == "__main__":

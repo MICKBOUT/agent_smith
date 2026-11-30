@@ -4,29 +4,27 @@ MOULINETTE_DIR	= moulinette
 FLAKE8_EXCLUDE	= --exclude $(VENV),$(DEV_DIR),$(MOULINETTE_DIR)
 MYPY_EXCLUDE	= --exclude '(^|/)(\.venv|\.dev|moulinette)(/|$$)'
 
-SRC		= src
-MAIN	= $(SRC)/__main__.py
-CACHE	= (cache)
+SRC		= student
+CACHE	= cache
+
+.PHONY: install get-task-mbpp get-task-swebench get-task-both run-mbpp run-swebench lint lint-strict clean
 
 install:
-	uv sync
+	cd moulinette && uv sync
 
 get-task-mbpp:
 	cd moulinette && env -u VIRTUAL_ENV uv run moulinette_eval dump mbpp --output ../cache/mbpp_task.json
 
 get-task-swebench:
-	cd .dev/moulinette && env -u VIRTUAL_ENV uv run moulinette_eval dump swebench --output ../../datasets/swebench/task.json
+	cd moulinette && env -u VIRTUAL_ENV uv run moulinette_eval dump swebench --output ../cache/swebench_task.json
+
+get-task-both: get-task-swebench get-task-mbpp
 
 run-mbpp:
-	uv run python -m $(SRC) agent_mbpp
+	cd $(SRC) && uv run python -m agent_mbpp
 
 run-swebench:
-	uv run python -m $(SRC) agent_swebench \
-		--output output.json \
-		--task_file datasets/swebench/task.json
-
-run-model_lst:
-	uv run python -m src.api.openai_api
+	cd $(SRC) && uv run python -m agent_swebench
 
 lint:
 	uv run flake8 . $(FLAKE8_EXCLUDE)
@@ -44,9 +42,8 @@ lint-strict: install
 	uv run mypy . --strict $(MYPY_EXCLUDE)
 
 clean:
+
 	uv clean
 	rm -rf $(VENV) $(CACHE)
 	find . -type d -name "__pycache__" -exec rm -rf {} +
 	find . -type d -name ".mypy_cache" -exec rm -rf {} +
-
-.PHONY: install run debug package lint lint-strict clean
