@@ -28,7 +28,7 @@ from agent_common.models import (
     SWEBenchTaskInput,
 )
 from agent_common.utils import check_apikeys_available, load_mbpp_question, load_swe_question, getAPIkey
-from agent_common.sandbox.swebench_repo import load_swebench_repository
+from sandbox.swebench_repo import load_swebench_repository
 
 
 TaskInput = TypeVar("TaskInput", SWEBenchTaskInput, MBPPTaskInput)

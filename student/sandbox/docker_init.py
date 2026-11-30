@@ -1,5 +1,4 @@
 import json
-import hashlib
 import socket
 import subprocess
 import tempfile
