@@ -1,4 +1,4 @@
-from agent_common.config.config import (
+from common.config.config import (
     DEFAULT_PROVIDER,
     DEFAULT_REQUEST_TIMEOUT,
     DEFAULT_TEMPERATURE,
@@ -7,8 +7,8 @@ from agent_common.config.config import (
     MAX_OUTPUT_TOKENS_MBPP, MAX_OUTPUT_TOKENS_SWE,
     MAX_ITERATION_MBPP, MAX_ITERATION_SWE
 )
-from agent_common.config.prompt import SYSTEM_PROMPT_MBPP, SYSTEM_PROMPT_SWE, SYSTEM_SUCCES_MESSAGE, SYSTEM_ERROR_MESSAGE
-from agent_common.config.enum import Provider, LLMProvider, UserProvider
+from common.config.prompt import SYSTEM_PROMPT_MBPP, SYSTEM_PROMPT_SWE, SYSTEM_SUCCES_MESSAGE, SYSTEM_ERROR_MESSAGE
+from common.config.enum import Provider, LLMProvider, UserProvider
 
 __all__ = [
     "DEFAULT_PROVIDER",

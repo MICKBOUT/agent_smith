@@ -1,4 +1,4 @@
-from agent_common.run import run
+from common.run import run
 
 
 def main() -> None:

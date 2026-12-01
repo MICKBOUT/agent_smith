@@ -2,7 +2,7 @@ import json
 
 from pathlib import Path
 
-from agent_common.models import SandboxConfig
+from common.models import SandboxConfig
 
 
 def load_json_template(file_path: str | Path) -> SandboxConfig:

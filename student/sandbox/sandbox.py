@@ -17,7 +17,7 @@ import signal
 from pathlib import Path
 from urllib.parse import urlparse
 
-from agent_common.models import SandboxError, SandboxConfig
+from common.models import SandboxError, SandboxConfig
 
 from .docker_init import Container, CONTROL_SOCKET, FINAL_ANSWER_SOCKET
 from .sandbox_loader import load_python_file, load_json_template

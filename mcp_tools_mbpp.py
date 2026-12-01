@@ -3,9 +3,9 @@
 import json
 from fastmcp import FastMCP
 
-from agent_common.models import SandboxConfig, SandboxError
-from agent_common.sandbox.sandbox import Sandbox
-from agent_common.utils import sanitizeImport
+from common.models import SandboxConfig, SandboxError
+from common.sandbox.sandbox import Sandbox
+from common.utils import sanitizeImport
 
 mcp = FastMCP("MBPP tools")
 sandbox: Sandbox | None = None

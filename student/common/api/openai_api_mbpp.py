@@ -1,13 +1,13 @@
-from agent_common.api.openai_api import ChatApi
-from agent_common.config import (
+from common.api.openai_api import ChatApi
+from common.config import (
     SYSTEM_PROMPT_MBPP,
     MAX_INPUT_TOKENS_MBPP,
     MAX_OUTPUT_TOKENS_MBPP,
     Provider,
     DEFAULT_PROVIDER,
 )
-from agent_common.models import MBPPTaskInput
-from agent_common.utils import getTest
+from common.models import MBPPTaskInput
+from common.utils import getTest
 
 BLUE_LOG_STR = "\033[34m[LOG]\033[0m"
 

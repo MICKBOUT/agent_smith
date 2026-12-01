@@ -5,16 +5,16 @@ import json
 import tiktoken
 import openai
 
-from agent_common.config import (
+from common.config import (
     DEFAULT_TEMPERATURE,
     DEFAULT_REQUEST_TIMEOUT,
 
     SYSTEM_SUCCES_MESSAGE,
     SYSTEM_ERROR_MESSAGE,
 )
-from agent_common.models import NoCodeBlockFound, NoneMessageError, LLmGenerationOutput
-from agent_common.utils import getAPIkey
-from agent_common.config import Provider
+from common.models import NoCodeBlockFound, NoneMessageError, LLmGenerationOutput
+from common.utils import getAPIkey
+from common.config import Provider
 
 
 BLUE_LOG_STR = "\033[34m[LOG]\033[0m"

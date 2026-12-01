@@ -11,14 +11,14 @@ import openai
 import fastmcp
 from fastmcp.client.transports import StdioTransport
 
-from agent_common.api import ChatApiMbpp, ChatApiSwe
-from agent_common.config import (
+from common.api import ChatApiMbpp, ChatApiSwe
+from common.config import (
     GENERATION_TIMEOUT_MBPP, GENERATION_TIMEOUT_SWE,
     MAX_ITERATION_MBPP, MAX_ITERATION_SWE, SYSTEM_PROMPT_MBPP, SYSTEM_PROMPT_SWE,
     Provider, UserProvider
 )
 
-from agent_common.models import (
+from common.models import (
     LLmGenerationOutput,
     SolutionOutput,
     StepMetrics,
@@ -27,7 +27,7 @@ from agent_common.models import (
     MBPPTaskInput,
     SWEBenchTaskInput,
 )
-from agent_common.utils import check_apikeys_available, load_mbpp_question, load_swe_question, getAPIkey
+from common.utils import check_apikeys_available, load_mbpp_question, load_swe_question, getAPIkey
 from sandbox.swebench_repo import load_swebench_repository
 
 

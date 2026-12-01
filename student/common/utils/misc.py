@@ -1,6 +1,6 @@
 import json
 
-from agent_common.models import MBPPTaskInput, SWEBenchTaskInput
+from common.models import MBPPTaskInput, SWEBenchTaskInput
 
 
 def getTest(question: MBPPTaskInput) -> str:

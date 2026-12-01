@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 from uuid import uuid4
 
-from agent_common.models import SandboxError
+from common.models import SandboxError
 
 IMAGE_NAME = "agent-smith-sandbox"
 CONTROL_DIRECTORY = "/run/sandbox-control"
