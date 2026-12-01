@@ -8,3 +8,10 @@ class LLmGenerationOutput(BaseModel):
     output_tokens: int = Field(..., description="The number of token in the output answer")
     sandbox_input: str = Field(..., description="The code with the test ready to be executed in the sandbox")
     tool_calls: list[dict] = Field(default_factory=list, description="Tool calls requested by the model")
+
+
+class UserConfig(BaseModel):
+    task_file: str
+    output: str
+    model_name: str
+    provider_url: str

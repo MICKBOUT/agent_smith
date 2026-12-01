@@ -4,15 +4,13 @@ from common.config import (
     MAX_INPUT_TOKENS_MBPP,
     MAX_OUTPUT_TOKENS_MBPP,
     Provider,
-    DEFAULT_PROVIDER,
 )
 from common.models import MBPPTaskInput
 from common.utils import getTest
 
-BLUE_LOG_STR = "\033[34m[LOG]\033[0m"
-
 
 class ChatApiMbpp(ChatApi):
+    SYSTEM_PROMPT = SYSTEM_PROMPT_MBPP
     MAX_INPUT_TOKENS = MAX_INPUT_TOKENS_MBPP
     MAX_OUTPUT_TOKENS = MAX_OUTPUT_TOKENS_MBPP
 
@@ -25,7 +23,7 @@ class ChatApiMbpp(ChatApi):
         super()._setQuestion()
         self.question = question
         self.messages = [
-            {"role": "system", "content": SYSTEM_PROMPT_MBPP},
+            {"role": "system", "content": self.SYSTEM_PROMPT},
             {
                 "role": "user",
                 "content": f"{self.question.task_definition}\n"
@@ -36,14 +34,3 @@ class ChatApiMbpp(ChatApi):
 
     def _getSandboxIntput(self, code) -> str:
         return "\n".join([*self.question.test_imports, code])
-
-
-if __name__ == "__main__":
-    import json
-
-    with open("datasets/mbpp/task.json") as file:
-        conetent = json.load(file)
-        question = MBPPTaskInput.model_validate(conetent)
-
-    chat = ChatApi(question, DEFAULT_PROVIDER)
-    chat.printModelslst(chat._getClient())

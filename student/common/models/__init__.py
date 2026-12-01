@@ -1,4 +1,8 @@
-from common.models.exception import NoCodeBlockFound, NoneMessageError, SandboxError
+from common.models.exception import (
+    NoCodeBlockFound,
+    NoneMessageError,
+    SandboxError
+)
 from common.models.models_public import (
     SandboxConfig,
     MBPPTaskInput,
@@ -6,7 +10,10 @@ from common.models.models_public import (
     SolutionOutput,
     StepMetrics,
 )
-from common.models.models_customs import LLmGenerationOutput
+from common.models.models_customs import (
+    LLmGenerationOutput,
+    UserConfig
+)
 
 __all__ = [
     "NoCodeBlockFound",
@@ -17,5 +24,6 @@ __all__ = [
     "SWEBenchTaskInput",
     "SolutionOutput",
     "StepMetrics",
-    "LLmGenerationOutput"
+    "LLmGenerationOutput",
+    "UserConfig"
 ]

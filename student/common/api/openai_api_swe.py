@@ -2,21 +2,16 @@ from typing import Any
 
 from common.api.openai_api import ChatApi
 from common.config import (
-    SYSTEM_PROMPT_SWE,
     Provider,
+    SYSTEM_PROMPT_SWE,
     MAX_INPUT_TOKENS_SWE,
     MAX_OUTPUT_TOKENS_SWE,
 )
 from common.models import SWEBenchTaskInput
 
 
-BLUE_LOG_STR = "\033[34m[LOG]\033[0m"
-INPUT_TOKEN = 300000
-OUTPUT_TOKENS = 10000
-TIMOUT = 900
-
-
 class ChatApiSwe(ChatApi):
+    SYSTEM_PROMPT = SYSTEM_PROMPT_SWE
     MAX_INPUT_TOKENS = MAX_INPUT_TOKENS_SWE
     MAX_OUTPUT_TOKENS = MAX_OUTPUT_TOKENS_SWE
 
@@ -32,7 +27,7 @@ class ChatApiSwe(ChatApi):
         super()._setQuestion()
         self.question = question
         self.messages = [
-            {"role": "system", "content": SYSTEM_PROMPT_SWE},
+            {"role": "system", "content": self.SYSTEM_PROMPT},
             {
                 "role": "user",
                 "content": f"hints text: {self.question.hints_text}\n"
@@ -45,7 +40,7 @@ class ChatApiSwe(ChatApi):
 
     @staticmethod
     def extractCode(message: str) -> str:
-        # SWE-bench uses native API tool calls, not sandboxed Python snippets.
+        """SWE-bench uses native API tool calls, not sandboxed Python snippets."""
         return ""
 
     def _getSandboxIntput(self, code: str) -> str:
