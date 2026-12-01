@@ -1,6 +1,7 @@
 from common.config.enum import LLMProvider
 
-DEFAULT_PROVIDER = LLMProvider.OPENROUTER.value  # unused for now
+ERRORTAG = '\033[91mError:\033[0m'
+LOGTAG = '\033[94mError\033[0m'
 
 DEFAULT_REQUEST_TIMEOUT = 60  # in seconde / per request
 DEFAULT_TEMPERATURE = 0.2

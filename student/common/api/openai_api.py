@@ -6,18 +6,15 @@ import tiktoken
 import openai
 
 from common.config import (
+    LOGTAG,
     DEFAULT_TEMPERATURE,
     DEFAULT_REQUEST_TIMEOUT,
-
     SYSTEM_SUCCES_MESSAGE,
     SYSTEM_ERROR_MESSAGE,
 )
 from common.models import NoCodeBlockFound, NoneMessageError, LLmGenerationOutput
 from common.utils import getAPIkey
 from common.config import Provider
-
-
-BLUE_LOG_STR = "\033[34m[LOG]\033[0m"
 
 
 class ChatApi(ABC):
@@ -168,13 +165,13 @@ class ChatApi(ABC):
             )
 
         except (openai.RateLimitError, openai.BadRequestError, openai.InternalServerError, openai.APITimeoutError) as e:
-            print(BLUE_LOG_STR, self.llm_provider.NAME, type(e).__name__, flush=True)
+            print(LOGTAG, self.llm_provider.NAME, type(e).__name__, flush=True)
             raise
         except NoneMessageError:
-            print(BLUE_LOG_STR, self.llm_provider.NAME, "None Message RETRY", flush=True)
+            print(LOGTAG, self.llm_provider.NAME, "None Message RETRY", flush=True)
             raise
         except NoCodeBlockFound:
-            print(BLUE_LOG_STR, self.llm_provider.NAME, "No CodeBlock Found\n", flush=True)
+            print(LOGTAG, self.llm_provider.NAME, "No CodeBlock Found\n", flush=True)
             print(message if "message" in locals() else "", flush=True)
             raise
         return ""
