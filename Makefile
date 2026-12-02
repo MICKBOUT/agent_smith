@@ -7,11 +7,10 @@ MYPY_EXCLUDE	= --exclude '(^|/)(\.venv|\.dev|moulinette)(/|$$)'
 SRC		= student
 CACHE	= cache
 
-.PHONY: install get-task-mbpp get-task-swebench get-task-both run-mbpp run-swebench lint lint-strict clean
+.PHONY: install get-task-mbpp get-task-swebench get-task-both run-mbpp run-swebench moulinette-mbpp moulinette-swe lint lint-strict clean
 
 install:
 	cd student && uv sync
-
 
 get-task-mbpp:
 	cd moulinette && env -u VIRTUAL_ENV uv run moulinette_eval dump mbpp --output ../cache/mbpp_task.json
@@ -31,12 +30,11 @@ lint:
 	env -u VIRTUAL_ENV uv run flake8 . $(FLAKE8_EXCLUDE)
 	env -u VIRTUAL_ENV uv run mypy . $(MYPY_EXCLUDE)
 
-run-moulinette-mbpp:
-	cd moulinette && ./quickstart.sh mbpp --student-path ../student
+moulinette-mbpp:
+	cd moulinette && env -u VIRTUAL_ENV DOCKER_HOST="$$(docker context inspect --format '{{.Endpoints.docker.Host}}')" unshare --user --map-root-user ./quickstart.sh mbpp --student-path ../student
 
-run-moulinette-swe:
-	cd moulinette && ./quickstart.sh swebench --student-path ../student
-
+moulinette-swe:
+	cd moulinette && env -u VIRTUAL_ENV DOCKER_HOST="$$(docker context inspect --format '{{.Endpoints.docker.Host}}')" unshare --user --map-root-user ./quickstart.sh swebench --student-path ../student
 
 sandbox-test:
 	cd $(SRC) && env -u VIRTUAL_ENV uv run ../tests/sandbox_tests.py
