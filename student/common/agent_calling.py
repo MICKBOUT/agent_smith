@@ -80,12 +80,3 @@ class AgentCalling:
                 GenerateSwe(question, testbed_path).run(self.provider_lst)
             )
         _write_solution(solution, output or "output.json")
-
-
-def run(t: str) -> None:
-    calling = AgentCalling()
-
-    if t == "mbpp":
-        calling.agent_mbpp()
-    else:
-        calling.agent_swebench()

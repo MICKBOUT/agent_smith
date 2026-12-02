@@ -31,6 +31,12 @@ lint:
 	env -u VIRTUAL_ENV uv run flake8 . $(FLAKE8_EXCLUDE)
 	env -u VIRTUAL_ENV uv run mypy . $(MYPY_EXCLUDE)
 
+run-moulinette-mbpp:
+	cd moulinette && ./quickstart.sh mbpp --student-path ../student
+
+run-moulinette-swe:
+	cd moulinette && ./quickstart.sh swebench --student-path ../student
+
 
 sandbox-test:
 	cd $(SRC) && env -u VIRTUAL_ENV uv run ../tests/sandbox_tests.py

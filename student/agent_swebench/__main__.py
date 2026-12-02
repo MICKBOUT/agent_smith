@@ -1,5 +1,5 @@
 import argparse
-from common.run import AgentCalling
+from common import AgentCalling
 from common.models import UserConfig
 
 
