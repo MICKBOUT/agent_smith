@@ -3,8 +3,11 @@ Child process file executed with Docker.
 Parse lines from stdin and execute in with custom rules.
 """
 
+import json
+import codeop
 import sys
 import socket
+import subprocess
 
 from sandbox_utils import get_new_namespace  # type: ignore
 
@@ -15,6 +18,8 @@ def main() -> None:
     """
     Main execution line for the REPL worker.
     """
+
+    subprocess.run("mkdir -p /testbed; mkdir -p /tmp/agent", shell=True)
 
     if len(sys.argv) > 1:
         authorized_imports = sys.argv[1].split()
@@ -38,22 +43,18 @@ def main() -> None:
         reader = control.makefile("r", encoding="utf-8")
         try:
             while True:
-                lines = []
-                while True:
-                    line = reader.readline()
-                    if line == "":
-                        return
-                    if line == "\n":
-                        break
-                    lines.append(line)
-
-                if not lines:
-                    continue
-
-                code = "".join(lines)
+                message = reader.readline()
+                if message == "":
+                    return
+                code = json.loads(message)
                 try:
+                    compiled = codeop.compile_command(
+                        code, filename="<sandbox>", symbol="single"
+                    )
+                    if compiled is None:
+                        raise SyntaxError("incomplete interactive input")
                     exec(
-                        compile(code, "<sandbox>", "single"),
+                        compiled,
                         namespace,
                         namespace,
                     )

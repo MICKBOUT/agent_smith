@@ -3,6 +3,7 @@
 """
 
 import sys
+import json
 import subprocess
 import codeop
 import readline  # noqa, for better input, do not delete
@@ -31,17 +32,12 @@ class Sandbox:
     BOX = "\001\033[1;38;2;80;150;255m\002"
     NAME = f"{SAND}sand{BOX}box{RESET}> "
 
-    LOGO = (
-        f"{SAND} ____   __   __ _  ____  "
-        f"{BOX}____   __  _  _ \n"
-        f"{SAND}/ ___) / _\\ (  ( \\(    \\"
-        f"{BOX}(  _ \\ /  \\( \\/ )\n"
-        f"{SAND}\\___ \\/    \\/    / ) D ( "
-        f"{BOX}) _ ((  O ))  ( \n"
-        f"{SAND}(____/\\_/\\_/\\_)__)(____/"
-        f"{BOX}(____/ \\__/(_/\\_){RESET}"
-        "\npdauga & mboutte.\n"
-    )
+    # LOGO = (
+    #     "░█████████                 ░████  ░██████    ░████     ░████     ░████   ", "░██     ░██               ░██    ░██   ░██  ░██ ░██   ░██ ░██   ░██ ░██  ", "░██     ░██  ░██████   ░████████       ░██ ░██ ░████ ░██ ░████ ░██ ░████ ", "░█████████        ░██     ░██      ░█████  ░██░██░██ ░██░██░██ ░██░██░██ ", "░██          ░███████     ░██          ░██ ░████ ░██ ░████ ░██ ░████ ░██ ", "░██         ░██   ░██     ░██    ░██   ░██  ░██ ░██   ░██ ░██   ░██ ░██  ", "░██          ░█████░██    ░██     ░██████    ░████     ░████     ░████   ",
+    # )
+
+    # LOGO = "\n".join(LOGO)
+    # print(LOGO)
 
     def __init__(self, config: SandboxConfig, **kwargs) -> None:
         """
@@ -54,8 +50,8 @@ class Sandbox:
         if self.quiet not in [True, False]:
             self.quiet = False
 
-        if not self.quiet:
-            print(self.LOGO, file=sys.stderr)
+        # if not self.quiet:
+        #     print(self.LOGO, file=sys.stderr)
         self.config = config
         self.timeout = config.max_execution_time_seconds
         self.authorized_imports = config.authorized_imports
@@ -141,20 +137,26 @@ class Sandbox:
                     continue
 
                 lines = [line]
-                try:
-                    finished = codeop.compile_command(line)
-                except (SyntaxError):
-                    pass
-                else:
-                    if finished is None:
-                        while True:
-                            next = input(".........")
-                            if not next.strip():
-                                break
-                            lines.append(next)
+                while True:
+                    source = "\n".join(lines)
+                    try:
+                        finished = codeop.compile_command(source)
+                    except IndentationError as error:
+                        # A blank line after a compound header (for example
+                        # ``def b():``) does not finish the block: its body is
+                        # still required.
+                        finished = None if "expected an indented block" in str(error) else False
+                    except SyntaxError:
+                        finished = False
+
+                    if finished is not None:
+                        break
+                    lines.append(input("........."))
 
                 code = "\n".join(lines) + "\n"
-                control.sendall((code + "\n").encode("utf-8"))
+                # JSON framing keeps blank lines inside the source from being
+                # mistaken for the end of a message by the worker.
+                control.sendall((json.dumps(code) + "\n").encode("utf-8"))
                 self._wait_return_code(control, worker, container_name)
                 try:
                     answer = final_answer_listener.recv(200_000).decode("utf-8")
@@ -291,7 +293,7 @@ def parse_args() -> tuple[SandboxConfig, str | None] | None:
 
     parser.add_argument(
         "--mcp-stdio",
-        type=Path,
+        type=str,
         default=None,
         help="Allow to run sandbox with MBPP tools. (stdio)"
     )
@@ -311,11 +313,14 @@ def parse_args() -> tuple[SandboxConfig, str | None] | None:
 
     if args.mcp_server is not None and not bool(urlparse(args.mcp_server).netloc):
         raise ValueError(f"{args.mcp_server} is not valid for mcp server!")
-    if (
-        args.mcp_stdio is not None and
-        (not args.mcp_stdio.exists() or not args.mcp_stdio.is_file())
-    ):
-        raise ValueError(f"{args.mcp_stdio} is not a valid file!")
+
+    if args.mcp_stdio is not None:
+        try:
+            filename = Path(args.mcp_stdio.split(" ")[-1])
+        except Exception:
+            raise ValueError(f"{filename} is not a valid file!")
+        else:
+            args.mcp_stdio = filename
 
     if args.execute is not None:
         code = load_python_file(args.execute)

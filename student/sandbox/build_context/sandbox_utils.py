@@ -123,6 +123,9 @@ class SafeBuiltins:
     it contain all allowed builtins used in the sandbox.
     """
     all = {
+        "dir": dir,
+        "print": print,
+
         # basic types
         "bool": bool,
         "int": int,
