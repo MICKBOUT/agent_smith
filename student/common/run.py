@@ -4,7 +4,7 @@ from typing import Optional
 
 from common.generate import GenerateMbpp, GenerateSwe
 
-from common.config import UserProvider, Provider
+from common.config import UserProvider, Provider, ERRORTAG
 from common.models import SolutionOutput
 from common.utils import check_apikeys_available, load_mbpp_question, load_swe_question, getAPIkey
 from sandbox.swebench_repo import load_swebench_repository
@@ -51,9 +51,12 @@ class AgentCalling:
         provider_url: str,
     ) -> None:
         """Run MBPP"""
-
         self._addUserModel(model_name, provider_url)
-        question = load_mbpp_question(task_file)
+        try:
+            question = load_mbpp_question(task_file)
+        except OSError as e:
+            print(f"{ERRORTAG} Could not open/read file: {e}")
+            return
 
         solution = asyncio.run(GenerateMbpp(question).run(self.provider_lst))
         _write_solution(solution, output)
@@ -66,7 +69,11 @@ class AgentCalling:
         provider_url: str,
     ) -> None:
         self._addUserModel(model_name, provider_url)
-        question = load_swe_question(task_file)
+        try:
+            question = load_swe_question(task_file)
+        except OSError as e:
+            print(f"{ERRORTAG} Could not open/read file: {e}")
+            return
 
         with load_swebench_repository(question.docker_image) as testbed_path:
             solution = asyncio.run(

@@ -1,5 +1,5 @@
 from common.config.config import (
-    DEFAULT_PROVIDER,
+    LOGTAG, ERRORTAG,
     DEFAULT_REQUEST_TIMEOUT,
     DEFAULT_TEMPERATURE,
     GENERATION_TIMEOUT_MBPP, GENERATION_TIMEOUT_SWE,
@@ -11,7 +11,8 @@ from common.config.prompt import SYSTEM_PROMPT_MBPP, SYSTEM_PROMPT_SWE, SYSTEM_S
 from common.config.enum import Provider, LLMProvider, UserProvider
 
 __all__ = [
-    "DEFAULT_PROVIDER",
+    "LOGTAG",
+    "ERRORTAG",
     "DEFAULT_REQUEST_TIMEOUT",
     "DEFAULT_TEMPERATURE",
     "GENERATION_TIMEOUT_MBPP",

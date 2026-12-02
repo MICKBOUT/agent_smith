@@ -10,7 +10,8 @@ CACHE	= cache
 .PHONY: install get-task-mbpp get-task-swebench get-task-both run-mbpp run-swebench lint lint-strict clean
 
 install:
-	cd moulinette && uv sync
+	cd student && uv sync
+
 
 get-task-mbpp:
 	cd moulinette && env -u VIRTUAL_ENV uv run moulinette_eval dump mbpp --output ../cache/mbpp_task.json
