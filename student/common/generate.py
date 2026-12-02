@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Any, Generic, TypeVar
 from abc import ABC, abstractmethod
 
-import openai
 import fastmcp
 from fastmcp.client.transports import StdioTransport
 
@@ -30,13 +29,6 @@ from common.models import (
 TaskInput = TypeVar("TaskInput", SWEBenchTaskInput, MBPPTaskInput)
 ChatApi = TypeVar("ChatApi", ChatApiMbpp, ChatApiSwe)
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-_PROVIDER_ERRORS = (
-    openai.RateLimitError,
-    openai.BadRequestError,
-    openai.InternalServerError,
-    openai.NotFoundError,
-    openai.APITimeoutError,
-)
 
 
 async def _mcp_result_text(result: Any) -> str:
@@ -141,14 +133,14 @@ class Generate(ABC, Generic[TaskInput, ChatApi]):
 
     async def run(
         self,
-        provider_lst: list[Provider],
+        provider: Provider,
     ) -> SolutionOutput:
         client = fastmcp.Client(self.transport)
         start_time = time.monotonic()
 
         async with client:
             await self.genTools(client)
-            chat = self.getChat(provider_lst[-1])
+            chat = self.getChat(provider)
             deadline = start_time + self.GENERATION_TIMEOUT
 
             for iteration in range(1, self.MAX_ITERATION + 1):
@@ -167,16 +159,6 @@ class Generate(ABC, Generic[TaskInput, ChatApi]):
                         remaining,
                         request_started,
                     )
-                except _PROVIDER_ERRORS as exc:
-                    self.error = f"{type(exc).__name__}: {exc}"
-                    if isinstance(exc, openai.NotFoundError):
-                        print("[LOG]: Model not found; check the configured model name")
-                    if len(provider_lst) > 1:
-                        provider_lst.pop()
-                        chat.setProvider(provider_lst[-1])
-                        self.error = None
-                        continue
-                    break
                 except Exception as exc:
                     self.error = (
                         f"{self.BENCHMARK} step {iteration} failed: "
@@ -331,6 +313,7 @@ class GenerateSwe(Generate[SWEBenchTaskInput, ChatApiSwe]):
                 self.error = patch_text or "No repository changes were produced"
         except Exception as exc:
             if not self.error:
+
                 self.error = (
                     f"Could not retrieve final patch: {type(exc).__name__}: {exc}"
                 )

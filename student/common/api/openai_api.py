@@ -20,11 +20,8 @@ from common.config import Provider
 class ChatApi(ABC):
     MAX_INPUT_TOKENS = 10000
     MAX_OUTPUT_TOKENS = 10000
-
-    def __init__(self, llm_provider: Provider):
-        self.setProvider(llm_provider)
-        self._setQuestion()
-        self._setTools()
+    llm_provider: Provider
+    messages: list[dict[str, Any]]
 
     def _setTools(self) -> None:
         self.tools = None
@@ -34,9 +31,6 @@ class ChatApi(ABC):
         self.total_input_tokens = 0
         self.total_output_tokens = 0
         self.messages = []
-
-    def setProvider(self, llm_provider: Provider) -> None:
-        self.llm_provider = llm_provider
 
     @abstractmethod
     def _getSandboxIntput(self, code: str) -> str:
@@ -72,10 +66,23 @@ class ChatApi(ABC):
                 token_count += len(encoding.encode(json.dumps(message["tool_calls"])))
         return token_count
 
+    def _countRequestTokens(self, messages: list[dict[str, Any]]) -> int:
+        count = self._countMessageTokens(messages)
+        if self.tools:
+            try:
+                encoding = tiktoken.encoding_for_model(self.llm_provider.MODEL_NAME)
+            except KeyError:
+                encoding = tiktoken.get_encoding("cl100k_base")
+            count += len(encoding.encode(json.dumps(self.tools, ensure_ascii=False)))
+        return count
+
     def _getRequestMessages(self) -> list[dict[str, Any]]:
+        remaining_input = self.MAX_INPUT_TOKENS - self.total_input_tokens
+        if remaining_input <= 0:
+            raise ValueError("Cumulative input token limit reached")
         base_messages = self.messages[:2]
-        if self._countMessageTokens(base_messages) > self.MAX_INPUT_TOKENS:
-            raise ValueError(f"The system prompt and task exceed {self.MAX_INPUT_TOKENS} input tokens")
+        if self._countRequestTokens(base_messages) > remaining_input:
+            raise ValueError("The system prompt and task exceed the remaining cumulative input token budget")
 
         # Keep an assistant tool call and its matching tool results together.
         history = self.messages[2:]
@@ -105,7 +112,7 @@ class ChatApi(ABC):
         recent_messages: list[dict[str, Any]] = []
         for group in reversed(groups):
             candidate = base_messages + group + recent_messages
-            if self._countMessageTokens(candidate) > self.MAX_INPUT_TOKENS:
+            if self._countRequestTokens(candidate) > remaining_input:
                 break
             recent_messages = group + recent_messages
 
@@ -125,11 +132,14 @@ class ChatApi(ABC):
     def _genCode(self, client: openai.OpenAI) -> LLmGenerationOutput:
         try:
             request_messages = self._getRequestMessages()
+            remaining_output = self.MAX_OUTPUT_TOKENS - self.total_output_tokens
+            if remaining_output <= 0:
+                raise ValueError("Cumulative output token limit reached")
             request = dict(
                 model=self.llm_provider.MODEL_NAME,
                 messages=cast(list[openai.types.chat.ChatCompletionMessageParam], request_messages),
                 stop=["<end_code>"],
-                max_tokens=self.MAX_OUTPUT_TOKENS,
+                max_tokens=remaining_output,
                 temperature=DEFAULT_TEMPERATURE,
             )
             if self.tools:

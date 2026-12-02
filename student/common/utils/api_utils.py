@@ -1,20 +1,8 @@
 import os
 from functools import lru_cache
 
-from common.config import LLMProvider, Provider
+from common.config import Provider
 from common.models import NoCodeBlockFound
-
-
-def check_apikeys_available() -> list[Provider]:
-    provider_lst = []
-    for ell in LLMProvider:
-        provider = ell.value
-        try:
-            getAPIkey(provider)
-            provider_lst.append(provider)
-        except ValueError:
-            pass
-    return provider_lst
 
 
 @lru_cache(maxsize=1)

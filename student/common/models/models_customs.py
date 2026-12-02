@@ -13,5 +13,5 @@ class LLmGenerationOutput(BaseModel):
 class UserConfig(BaseModel):
     task_file: str
     output: str
-    model_name: str
-    provider_url: str
+    model_name: str = Field(..., min_length=1)
+    provider_url: str = Field(..., min_length=1)

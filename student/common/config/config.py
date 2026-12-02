@@ -1,5 +1,3 @@
-from common.config.enum import LLMProvider
-
 ERRORTAG = '\033[91mError:\033[0m'
 LOGTAG = '\033[94mError\033[0m'
 
