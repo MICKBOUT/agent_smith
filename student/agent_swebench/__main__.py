@@ -1,7 +1,7 @@
 import argparse
 from common import AgentCalling
 from common.models import UserConfig
-from common.models import ERRORTAG
+from common.config import ERRORTAG
 
 
 def main() -> None:
