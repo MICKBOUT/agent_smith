@@ -6,6 +6,8 @@ MYPY_EXCLUDE	= --exclude '(^|/)(\.venv|\.dev|moulinette)(/|$$)'
 
 SRC		= student
 CACHE	= cache
+MODEL_NAME ?= 
+PROVIDER_URL ?= https://openrouter.ai/api/v1
 
 .PHONY: install get-task-mbpp get-task-swebench get-task-both run-mbpp run-swebench moulinette-mbpp moulinette-swe lint lint-strict clean
 
@@ -21,20 +23,22 @@ get-task-swebench:
 get-task-both: get-task-swebench get-task-mbpp
 
 run-mbpp:
-	cd $(SRC) && uv run python -m agent_mbpp
+	cd $(SRC) && env -u VIRTUAL_ENV uv run python -m agent_mbpp --model-name "$(MODEL_NAME)" --provider-url "$(PROVIDER_URL)"
 
 run-swebench:
-	cd $(SRC) && uv run python -m agent_swebench
+	cd $(SRC) && env -u VIRTUAL_ENV uv run python -m agent_swebench --model-name "$(MODEL_NAME)" --provider-url "$(PROVIDER_URL)"
 
 lint:
 	env -u VIRTUAL_ENV uv run flake8 . $(FLAKE8_EXCLUDE)
 	env -u VIRTUAL_ENV uv run mypy . $(MYPY_EXCLUDE)
 
 moulinette-mbpp:
-	cd moulinette && env -u VIRTUAL_ENV DOCKER_HOST="$$(docker context inspect --format '{{.Endpoints.docker.Host}}')" unshare --user --map-root-user ./quickstart.sh mbpp --student-path ../student
+	@test -n "$(MODEL_NAME)" -a -n "$(PROVIDER_URL)" || { echo 'Usage: make moulinette-mbpp MODEL_NAME=<model> PROVIDER_URL=<URL>'; exit 2; }
+	cd moulinette && env -u VIRTUAL_ENV DOCKER_HOST="$$(docker context inspect --format '{{.Endpoints.docker.Host}}')" unshare --user --map-root-user ./quickstart.sh mbpp --student-path ../student --model-name "$(MODEL_NAME)" --provider-url "$(PROVIDER_URL)"
 
 moulinette-swe:
-	cd moulinette && env -u VIRTUAL_ENV DOCKER_HOST="$$(docker context inspect --format '{{.Endpoints.docker.Host}}')" unshare --user --map-root-user ./quickstart.sh swebench --student-path ../student
+	@test -n "$(MODEL_NAME)" -a -n "$(PROVIDER_URL)" || { echo 'Usage: make moulinette-swe MODEL_NAME=<model> PROVIDER_URL=<URL>'; exit 2; }
+	cd moulinette && env -u VIRTUAL_ENV DOCKER_HOST="$$(docker context inspect --format '{{.Endpoints.docker.Host}}')" unshare --user --map-root-user ./quickstart.sh swebench --student-path ../student --model-name "$(MODEL_NAME)" --provider-url "$(PROVIDER_URL)"
 
 sandbox-test:
 	cd $(SRC) && env -u VIRTUAL_ENV uv run ../tests/sandbox_tests.py

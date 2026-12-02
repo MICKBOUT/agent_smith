@@ -20,11 +20,8 @@ from common.config import Provider
 class ChatApi(ABC):
     MAX_INPUT_TOKENS = 10000
     MAX_OUTPUT_TOKENS = 10000
-
-    def __init__(self, llm_provider: Provider):
-        self.setProvider(llm_provider)
-        self._setQuestion()
-        self._setTools()
+    llm_provider: Provider
+    messages: list[dict[str, Any]]
 
     def _setTools(self) -> None:
         self.tools = None
@@ -34,9 +31,6 @@ class ChatApi(ABC):
         self.total_input_tokens = 0
         self.total_output_tokens = 0
         self.messages = []
-
-    def setProvider(self, llm_provider: Provider) -> None:
-        self.llm_provider = llm_provider
 
     @abstractmethod
     def _getSandboxIntput(self, code: str) -> str:

@@ -62,7 +62,7 @@ class MCPToolsTests(unittest.TestCase):
             ),
             (
                 "     1\tdef add(a: int, b: int) -> int:\n     2\t    return a + b\n",
-                read_file(f"{self.repo_path / "src" / "calculator.py"}/", 1, 2)
+                read_file(f"{self.repo_path}/src/calculator.py/", 1, 2)
             ),
         ]
 

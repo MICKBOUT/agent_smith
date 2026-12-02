@@ -15,7 +15,7 @@ class ChatApiMbpp(ChatApi):
     MAX_OUTPUT_TOKENS = MAX_OUTPUT_TOKENS_MBPP
 
     def __init__(self, question: MBPPTaskInput, llm_provider: Provider):
-        self.setProvider(llm_provider)
+        self.llm_provider = llm_provider
         self._setQuestion(question)
         self._setTools()
 

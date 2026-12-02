@@ -16,7 +16,7 @@ class ChatApiSwe(ChatApi):
     MAX_OUTPUT_TOKENS = MAX_OUTPUT_TOKENS_SWE
 
     def __init__(self, question: SWEBenchTaskInput, llm_provider: Provider, tools: list[dict[str, Any]]):
-        self.setProvider(llm_provider)
+        self.llm_provider = llm_provider
         self._setQuestion(question)
         self._setTools(tools)
 

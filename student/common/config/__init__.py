@@ -8,7 +8,7 @@ from common.config.config import (
     MAX_ITERATION_MBPP, MAX_ITERATION_SWE
 )
 from common.config.prompt import SYSTEM_PROMPT_MBPP, SYSTEM_PROMPT_SWE, SYSTEM_SUCCES_MESSAGE, SYSTEM_ERROR_MESSAGE
-from common.config.enum import Provider, LLMProvider, UserProvider
+from common.config.enum import Provider, UserProvider
 
 __all__ = [
     "LOGTAG",
@@ -28,6 +28,5 @@ __all__ = [
     "SYSTEM_SUCCES_MESSAGE",
     "SYSTEM_ERROR_MESSAGE",
     "Provider",
-    "LLMProvider",
     "UserProvider"
 ]
