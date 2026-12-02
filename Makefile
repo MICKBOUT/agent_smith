@@ -6,7 +6,7 @@ MYPY_EXCLUDE	= --exclude '(^|/)(\.venv|\.dev|moulinette)(/|$$)'
 
 SRC		= student
 CACHE	= cache
-MODEL_NAME ?= 
+MODEL_NAME ?= gemma-4-31b-it
 PROVIDER_URL ?= https://openrouter.ai/api/v1
 
 .PHONY: install get-task-mbpp get-task-swebench get-task-both run-mbpp run-swebench moulinette-mbpp moulinette-swe lint lint-strict clean

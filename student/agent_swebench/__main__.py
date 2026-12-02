@@ -1,6 +1,7 @@
 import argparse
 from common import AgentCalling
 from common.models import UserConfig
+from common.models import ERRORTAG
 
 
 def main() -> None:
@@ -10,13 +11,16 @@ def main() -> None:
     parser.add_argument("--model-name", required=True, help="Model identifier to use")
     parser.add_argument("--provider-url", required=True, help="OpenAI-compatible provider API base URL")
     args = parser.parse_args()
-    config = UserConfig(
-        task_file=args.task_file,
-        output=args.output,
-        model_name=args.model_name,
-        provider_url=args.provider_url,
-    )
-
+    try:
+        config = UserConfig(
+            task_file=args.task_file,
+            output=args.output,
+            model_name=args.model_name,
+            provider_url=args.provider_url,
+        )
+    except Exception:
+        print(f"{ERRORTAG} Error in the input.")
+        return
     calling = AgentCalling()
     calling.agent_swebench(**config.model_dump())
 
