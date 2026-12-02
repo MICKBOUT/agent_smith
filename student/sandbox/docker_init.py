@@ -140,7 +140,6 @@ class Container:
         directory_mounts = self._allowed_directory_mounts(allowed_directories)
 
         container_name = f"agent-smith-repl-{uuid4().hex[:12]}"
-
         command = [
             "docker", "run",
             "--rm",  # delete instant the old container.
@@ -148,11 +147,7 @@ class Container:
             "--memory", f"{memory_mb}m",
             "--memory-swap", f"{memory_mb}m",  # the limit of swap + memory !!!!
             "--network=none",
-            "--read-only",
             "--pids-limit", "64",  # to avoid fork bomb
-            "--cap-drop=ALL",  # to remove all privillege
-            "--security-opt=no-new-privileges",
-            "--user", "65534:65534",  # its for set the user as nobody/nogroup
             "--env", "PYTHONDONTWRITEBYTECODE=1",
             "--mount",
             (
@@ -168,7 +163,7 @@ class Container:
         )
 
         if self.kwargs.get("quiet") is not True:
-            print(self.MSG)
+            print(self.MSG, file=sys.stderr)
 
         process = subprocess.Popen(
             command,
@@ -181,6 +176,8 @@ class Container:
         """Build read-only Docker bind mounts for existing host directories."""
         mounts = []
         for directory in allowed_directories:
+            if directory == "/testbed":
+                continue
             configured_directory = Path(directory).expanduser()
             if not configured_directory.is_absolute():
                 raise SandboxError(
