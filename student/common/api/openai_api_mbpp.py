@@ -3,7 +3,6 @@ from common.config import (
     SYSTEM_PROMPT_MBPP,
     MAX_INPUT_TOKENS_MBPP,
     MAX_OUTPUT_TOKENS_MBPP,
-    Provider,
 )
 from common.models import MBPPTaskInput
 from common.utils import getTest
@@ -13,11 +12,6 @@ class ChatApiMbpp(ChatApi):
     SYSTEM_PROMPT = SYSTEM_PROMPT_MBPP
     MAX_INPUT_TOKENS = MAX_INPUT_TOKENS_MBPP
     MAX_OUTPUT_TOKENS = MAX_OUTPUT_TOKENS_MBPP
-
-    def __init__(self, question: MBPPTaskInput, llm_provider: Provider):
-        self.llm_provider = llm_provider
-        self._setQuestion(question)
-        self._setTools()
 
     def _setQuestion(self, question: MBPPTaskInput) -> None:
         super()._setQuestion()

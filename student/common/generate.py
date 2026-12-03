@@ -313,7 +313,6 @@ class GenerateSwe(Generate[SWEBenchTaskInput, ChatApiSwe]):
                 self.error = patch_text or "No repository changes were produced"
         except Exception as exc:
             if not self.error:
-
                 self.error = (
                     f"Could not retrieve final patch: {type(exc).__name__}: {exc}"
                 )
