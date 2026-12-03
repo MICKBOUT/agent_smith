@@ -139,8 +139,8 @@ class ChatApi(ABC):
         start += len("```python")
         end = message.find("```", start)
         if end < 0:
-            end = len(message)  # todo: this is ugly asf
-        #     raise NoCodeBlockFound("unclosed code block")
+            end = len(message)
+            raise NoCodeBlockFound("unclosed code block")
         return message[start:end].strip()
 
     def _genCode(self, client: openai.OpenAI) -> LLmGenerationOutput:
@@ -195,9 +195,6 @@ class ChatApi(ABC):
             else:
                 print(f"{LOGTAG} {type(e).__name__} RETRY {self.interrnal_retry}/{self.INTERNAL_SERVER_ERROR_RETRIES}", flush=True)
                 return self._genCode(client)
-
-        except openai.RateLimitError:
-            raise
         except openai.APIStatusError as e:
             detail = getattr(e, "body", None)
             if detail is None:
@@ -218,15 +215,8 @@ class ChatApi(ABC):
             if getattr(e, "request_id", None):
                 print(f"{LOGTAG} API request ID: {e.request_id}", flush=True)
             raise
-        except openai.APITimeoutError as e:
+        except (openai.RateLimitError, openai.APITimeoutError, NoneMessageError, NoCodeBlockFound) as e:
             print(LOGTAG, type(e).__name__, flush=True)
-            raise
-        except NoneMessageError:
-            print(LOGTAG, "None Message RETRY", flush=True)
-            raise
-        except NoCodeBlockFound:
-            print(LOGTAG, "No CodeBlock Found\n", flush=True)
-            print(message if "message" in locals() else "", flush=True)
             raise
         return ""
 
