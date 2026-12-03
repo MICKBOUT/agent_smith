@@ -13,18 +13,27 @@ from common.config import (
     SYSTEM_ERROR_MESSAGE,
 )
 from common.models import NoCodeBlockFound, NoneMessageError, LLmGenerationOutput
-from common.utils import getAPIkey
+from common.utils import getAPIkeys
 from common.config import Provider
 
 
 class ChatApi(ABC):
     MAX_INPUT_TOKENS = 10000
     MAX_OUTPUT_TOKENS = 10000
+    INTERNAL_SERVER_ERROR_RETRIES = 3
     llm_provider: Provider
     messages: list[dict[str, Any]]
 
-    def _setTools(self) -> None:
-        self.tools = None
+    def __init__(self, question: Any, llm_provider: Provider, tools: list[dict[str, Any]] = None):
+        self.llm_provider = llm_provider
+        self._setQuestion(question)
+        self._setTools(tools)
+        self.interrnal_retry = 0
+        self.api_keys = getAPIkeys(llm_provider)
+        self.api_key_index = 0
+
+    def _setTools(self, tools: Optional[list[dict[str, Any]]]) -> None:
+        self.tools = tools
 
     @abstractmethod
     def _setQuestion(self) -> None:
@@ -36,10 +45,14 @@ class ChatApi(ABC):
     def _getSandboxIntput(self, code: str) -> str:
         return code
 
-    def _getClient(self, timeout: float = DEFAULT_REQUEST_TIMEOUT) -> openai.OpenAI:
+    def _getClient(
+        self,
+        timeout: float = DEFAULT_REQUEST_TIMEOUT,
+        api_key: Optional[str] = None,
+    ) -> openai.OpenAI:
         return openai.OpenAI(
             base_url=self.llm_provider.URL,
-            api_key=getAPIkey(self.llm_provider),
+            api_key=api_key or self.api_keys[self.api_key_index],
             max_retries=0,
             timeout=timeout
         )
@@ -126,13 +139,14 @@ class ChatApi(ABC):
         start += len("```python")
         end = message.find("```", start)
         if end < 0:
-            raise NoCodeBlockFound("unclosed code block")
+            end = len(message)  # todo: this is ugly asf
+        #     raise NoCodeBlockFound("unclosed code block")
         return message[start:end].strip()
 
     def _genCode(self, client: openai.OpenAI) -> LLmGenerationOutput:
         try:
             request_messages = self._getRequestMessages()
-            remaining_output = self.MAX_OUTPUT_TOKENS - self.total_output_tokens
+            remaining_output = (self.MAX_OUTPUT_TOKENS - self.total_output_tokens) // 2
             if remaining_output <= 0:
                 raise ValueError("Cumulative output token limit reached")
             request = dict(
@@ -174,14 +188,44 @@ class ChatApi(ABC):
                 tool_calls=tool_calls,
             )
 
-        except (openai.RateLimitError, openai.BadRequestError, openai.InternalServerError, openai.APITimeoutError) as e:
-            print(LOGTAG, self.llm_provider.NAME, type(e).__name__, flush=True)
+        except openai.InternalServerError as e:
+            self.interrnal_retry += 1
+            if self.interrnal_retry > self.INTERNAL_SERVER_ERROR_RETRIES:
+                raise
+            else:
+                print(f"{LOGTAG} {type(e).__name__} RETRY {self.interrnal_retry}/{self.INTERNAL_SERVER_ERROR_RETRIES}", flush=True)
+                return self._genCode(client)
+
+        except openai.RateLimitError:
+            raise
+        except openai.APIStatusError as e:
+            detail = getattr(e, "body", None)
+            if detail is None:
+                detail = getattr(getattr(e, "response", None), "text", None)
+            print(
+                LOGTAG,
+                self.llm_provider.NAME,
+                f"{type(e).__name__} (HTTP {e.status_code}): {e}",
+                flush=True,
+            )
+            print(
+                f"{LOGTAG} Request target: model={self.llm_provider.MODEL_NAME}, "
+                f"base_url={self.llm_provider.URL}",
+                flush=True,
+            )
+            if detail:
+                print(f"{LOGTAG} API response body: {detail}", flush=True)
+            if getattr(e, "request_id", None):
+                print(f"{LOGTAG} API request ID: {e.request_id}", flush=True)
+            raise
+        except openai.APITimeoutError as e:
+            print(LOGTAG, type(e).__name__, flush=True)
             raise
         except NoneMessageError:
-            print(LOGTAG, self.llm_provider.NAME, "None Message RETRY", flush=True)
+            print(LOGTAG, "None Message RETRY", flush=True)
             raise
         except NoCodeBlockFound:
-            print(LOGTAG, self.llm_provider.NAME, "No CodeBlock Found\n", flush=True)
+            print(LOGTAG, "No CodeBlock Found\n", flush=True)
             print(message if "message" in locals() else "", flush=True)
             raise
         return ""
@@ -200,8 +244,20 @@ class ChatApi(ABC):
         })
 
     def generateSandboxCode(self, timeout: float = DEFAULT_REQUEST_TIMEOUT) -> LLmGenerationOutput:
-        # client http so regenerate each time for connection timeout issue
         request_timeout = min(timeout, DEFAULT_REQUEST_TIMEOUT)
-        with self._getClient(request_timeout) as client:
-            output = self._genCode(client)
-        return output
+        starting_key_index = self.api_key_index
+        for attempt in range(len(self.api_keys)):
+            key_index = (starting_key_index + attempt) % len(self.api_keys)
+            try:
+                with self._getClient(request_timeout, self.api_keys[key_index]) as client:
+                    return self._genCode(client)
+            except openai.RateLimitError:
+                if attempt + 1 == len(self.api_keys):
+                    raise
+                self.api_key_index = (key_index + 1) % len(self.api_keys)
+                print(
+                    f"{LOGTAG} Rate limit reached; switching API key "
+                    f"({attempt + 1}/{len(self.api_keys) - 1})",
+                    flush=True,
+                )
+        raise RuntimeError("No API keys are configured")

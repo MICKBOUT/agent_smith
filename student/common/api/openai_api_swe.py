@@ -2,7 +2,6 @@ from typing import Any
 
 from common.api.openai_api import ChatApi
 from common.config import (
-    Provider,
     SYSTEM_PROMPT_SWE,
     MAX_INPUT_TOKENS_SWE,
     MAX_OUTPUT_TOKENS_SWE,
@@ -14,11 +13,6 @@ class ChatApiSwe(ChatApi):
     SYSTEM_PROMPT = SYSTEM_PROMPT_SWE
     MAX_INPUT_TOKENS = MAX_INPUT_TOKENS_SWE
     MAX_OUTPUT_TOKENS = MAX_OUTPUT_TOKENS_SWE
-
-    def __init__(self, question: SWEBenchTaskInput, llm_provider: Provider, tools: list[dict[str, Any]]):
-        self.llm_provider = llm_provider
-        self._setQuestion(question)
-        self._setTools(tools)
 
     def _setTools(self, tools: list[dict[str, Any]]) -> None:
         self.tools = tools

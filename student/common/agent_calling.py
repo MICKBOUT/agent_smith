@@ -24,7 +24,7 @@ class AgentCalling:
             getAPIkey(provider)
         except ValueError as exc:
             raise ValueError(
-                f"No API key found for {provider_url}. Set the generic API_KEY variable."
+                f"No API key found for {provider_url}. Set API_KEYS or API_KEY."
             ) from exc
         return provider
 

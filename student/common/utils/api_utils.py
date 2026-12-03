@@ -16,12 +16,21 @@ def get_env_var(var_name: str) -> str | None:
     return os.getenv(var_name)
 
 
-def getAPIkey(provider: Provider) -> str:
+def getAPIkeys(provider: Provider) -> tuple[str, ...]:
     _load_dotenv()
-    API_KEY = os.getenv(provider.API_KEY_NAME)
-    if API_KEY is None:
+    raw_keys = os.getenv("API_KEYS", "")
+    keys = tuple(dict.fromkeys(key.strip() for key in raw_keys.split(",") if key.strip()))
+    if not keys:
+        single_key = os.getenv(provider.API_KEY_NAME, "").strip()
+        keys = (single_key,) if single_key else ()
+    if not keys:
         raise ValueError(f"{provider.API_KEY_NAME} is not set as env variable")
-    return API_KEY
+    return keys
+
+
+def getAPIkey(provider: Provider) -> str:
+    """Return the first configured key for legacy callers."""
+    return getAPIkeys(provider)[0]
 
 
 def extractCode(message: str) -> str:
