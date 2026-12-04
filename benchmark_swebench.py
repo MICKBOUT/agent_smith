@@ -30,6 +30,7 @@ DEFAULT_TASK_IDS = [
     "sympy__sympy-14711",
 ]
 SWE_TIMEOUT_SECONDS = 900
+ANSI_ESCAPE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
 
 
 def slug(value: str) -> str:
@@ -37,14 +38,53 @@ def slug(value: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]+", "_", value).strip("._-") or "unnamed"
 
 
-def run(command: list[str], cwd: Path) -> int:
-    """Run a command with output streamed to the terminal."""
+def run(command: list[str], cwd: Path, log_file: Path | None = None) -> int:
+    """Stream command output to the terminal and optionally save it to a log."""
     print("\n$ " + shlex.join(command), flush=True)
     try:
-        return subprocess.run(command, cwd=cwd, check=False).returncode
+        if log_file is None:
+            return subprocess.run(command, cwd=cwd, check=False).returncode
+
+        log_file.parent.mkdir(parents=True, exist_ok=True)
+        with log_file.open("w", encoding="utf-8") as log:
+            process = subprocess.Popen(
+                command,
+                cwd=cwd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                bufsize=1,
+            )
+            if process.stdout is None:
+                raise RuntimeError("Failed to capture subprocess output")
+            for line in process.stdout:
+                print(line, end="", flush=True)
+                log.write(line)
+                log.flush()
+            return process.wait()
     except FileNotFoundError as error:
-        print(f"Command not found: {error.filename}", file=sys.stderr)
+        message = f"Command not found: {error.filename}"
+        print(message, file=sys.stderr)
+        if log_file is not None:
+            with log_file.open("a", encoding="utf-8") as log:
+                log.write(message + "\n")
         return 127
+
+
+def _read_validation_status(
+    output: str, label: str, passed_word: str, failed_word: str
+) -> bool | None:
+    output = ANSI_ESCAPE.sub("", output)
+    statuses = re.findall(
+        rf"^{re.escape(label)}:\s*({passed_word}|{failed_word})\s*$",
+        output,
+        flags=re.MULTILINE,
+    )
+    if not statuses:
+        return None
+    return statuses[-1] == passed_word
 
 
 def load_json(path: Path) -> dict[str, Any] | None:
@@ -167,13 +207,36 @@ def run_task(
     agent_elapsed = time.monotonic() - started
 
     validation_exit_code: int | None = None
+    validation_log_file: Path | None = None
+    correctness_passed: bool | None = None
+    metrics_passed: bool | None = None
+    overall_passed: bool | None = None
     if solution_file.exists():
         print(f"\n===== Validation: {task_id} =====", flush=True)
+        # Match moulinette-swe: run validation in a user namespace so file
+        # ownership in Docker upload archives is mapped to container root.
         validation_command = [
+            "env", "-u", "VIRTUAL_ENV",
+            "unshare", "--user", "--map-root-user",
             "uv", "run", "--project", str(MOULINETTE), "moulinette_eval",
             "validate", "swebench", str(task_file), str(solution_file),
         ]
-        validation_exit_code = run(validation_command, MOULINETTE)
+        validation_log_file = solution_file.with_name(
+            f"{solution_file.stem}_moulinette.log"
+        )
+        validation_exit_code = run(
+            validation_command, MOULINETTE, log_file=validation_log_file
+        )
+        validation_output = validation_log_file.read_text(encoding="utf-8")
+        correctness_passed = _read_validation_status(
+            validation_output, "Correctness", "PASSED", "FAILED"
+        )
+        metrics_passed = _read_validation_status(
+            validation_output, "Metrics", "VALID", "INVALID"
+        )
+        overall_passed = _read_validation_status(
+            validation_output, "Overall", "PASSED", "FAILED"
+        )
     else:
         print(f"No solution file was produced for {task_id}.", file=sys.stderr)
 
@@ -184,9 +247,15 @@ def run_task(
         "agent_exit_code": agent_exit_code,
         "agent_elapsed_seconds": round(agent_elapsed, 3),
         "validation_exit_code": validation_exit_code,
-        "validation_passed": validation_exit_code == 0,
+        "validation_passed": validation_exit_code == 0 and overall_passed is True,
+        "moulinette_correctness_passed": correctness_passed,
+        "moulinette_metrics_passed": metrics_passed,
+        "moulinette_overall_passed": overall_passed,
         "task_file": display_path(task_file),
         "solution_file": display_path(solution_file),
+        "moulinette_output_file": (
+            display_path(validation_log_file) if validation_log_file else None
+        ),
     }
     record.update(solution_metrics(solution_file))
     return record
@@ -242,9 +311,11 @@ def main() -> int:
     run_dir.mkdir(parents=True, exist_ok=True)
 
     records: list[dict[str, Any]] = []
+    task_dump_failed = False
     for task_id in args.task_ids:
         task_file = task_dir / f"{slug(task_id)}.json"
         if not dump_task(task_id, task_file, args.refresh_tasks):
+            task_dump_failed = True
             records.append({
                 "task_id": task_id,
                 "model_name": args.model_name,
@@ -277,6 +348,8 @@ def main() -> int:
         "total": len(records),
         "note": (
             "Pass/fail is based on Moulinette validation, not the agent's success claim. "
+            "The benchmark command exits successfully when task execution completes, "
+            "regardless of solve rate; task dump failures remain errors. "
             "Request-time and retry figures reflect the agent's solution-step logs; "
             "verify retry logging completeness before using them as provider reliability data."
         ),
@@ -285,7 +358,7 @@ def main() -> int:
     summary_file.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(f"\nRun summary: {display_path(summary_file)}")
     print(f"Validated pass rate: {summary['passed']}/{summary['total']}")
-    return 0 if summary["passed"] == summary["total"] else 1
+    return 1 if task_dump_failed else 0
 
 
 if __name__ == "__main__":

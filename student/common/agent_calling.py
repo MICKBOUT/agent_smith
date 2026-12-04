@@ -13,7 +13,7 @@ def _write_solution(solution: SolutionOutput, output: str) -> None:
         with open(output, "w", encoding="utf-8") as output_file:
             json.dump(solution.model_dump(), output_file, indent=2)
     except (OSError, TypeError, ValueError) as exc:
-        print(f"Error writing solution to '{output}': {exc}")
+        print(f"{ERRORTAG} writing solution to '{output}': {exc}")
 
 
 class AgentCalling:

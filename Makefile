@@ -6,10 +6,10 @@ MYPY_EXCLUDE	= --exclude '(^|/)(\.venv|\.dev|moulinette)(/|$$)'
 
 SRC		= student
 CACHE	= cache
-MODEL_NAME ?= gemini-3.5-flash-lite
+MODEL_NAME ?= gemini-4-hydrogen
 PROVIDER_URL ?= "https://generativelanguage.googleapis.com/v1beta/openai/"
 
-.PHONY: install get-task-mbpp get-task-swebench get-task-both run-mbpp run-swebench moulinette-mbpp moulinette-swe lint lint-strict clean
+.PHONY: install get-task-mbpp get-task-swebench get-task-both run-mbpp run-swebench benchmark-swebench moulinette-mbpp moulinette-swe lint lint-strict clean
 
 install:
 	cd student && uv sync
@@ -27,6 +27,10 @@ run-mbpp:
 
 run-swebench:
 	cd $(SRC) && env -u VIRTUAL_ENV uv run python -m agent_swebench --model-name "$(MODEL_NAME)" --provider-url "$(PROVIDER_URL)"
+
+benchmark-swebench:
+	@test -n "$(MODEL_NAME)" -a -n "$(PROVIDER_URL)" || { echo 'Usage: make benchmark-swebench MODEL_NAME=<model> PROVIDER_URL=<URL>'; exit 2; }
+	env -u VIRTUAL_ENV uv run benchmark_swebench.py --model-name "$(MODEL_NAME)" --provider-url "$(PROVIDER_URL)"
 
 lint:
 	env -u VIRTUAL_ENV uv run flake8 . $(FLAKE8_EXCLUDE)

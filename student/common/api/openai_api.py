@@ -91,45 +91,9 @@ class ChatApi(ABC):
 
     def _getRequestMessages(self) -> list[dict[str, Any]]:
         remaining_input = self.MAX_INPUT_TOKENS - self.total_input_tokens
-        if remaining_input <= 0:
+        if self._countRequestTokens(self.messages) > remaining_input:
             raise ValueError("Cumulative input token limit reached")
-        base_messages = self.messages[:2]
-        if self._countRequestTokens(base_messages) > remaining_input:
-            raise ValueError("The system prompt and task exceed the remaining cumulative input token budget")
-
-        # Keep an assistant tool call and its matching tool results together.
-        history = self.messages[2:]
-        groups: list[list[dict[str, Any]]] = []
-        index = 0
-        while index < len(history):
-            message = history[index]
-            group = [message]
-            if message.get("tool_calls"):
-                pending_ids = {
-                    call.get("id") for call in message["tool_calls"]
-                }
-                cursor = index + 1
-                while cursor < len(history) and history[cursor].get("role") == "tool":
-                    if history[cursor].get("tool_call_id") in pending_ids:
-                        group.append(history[cursor])
-                    cursor += 1
-                    if not pending_ids.difference(
-                        item.get("tool_call_id") for item in group[1:]
-                    ):
-                        break
-                index = cursor
-            else:
-                index += 1
-            groups.append(group)
-
-        recent_messages: list[dict[str, Any]] = []
-        for group in reversed(groups):
-            candidate = base_messages + group + recent_messages
-            if self._countRequestTokens(candidate) > remaining_input:
-                break
-            recent_messages = group + recent_messages
-
-        return base_messages + recent_messages
+        return self.messages
 
     @staticmethod
     def extractCode(message: str) -> str:

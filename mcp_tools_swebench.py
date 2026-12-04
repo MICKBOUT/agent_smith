@@ -181,12 +181,17 @@ def search_code(pattern: str, file_pattern: str) -> str:
         if any(part in black_list for part in path.parts):
             continue
 
-        if path.is_file() and fnmatch.fnmatch(path, file_pattern):
-            with open(path, "r") as f:
-                for i, line in enumerate(f.readlines(), start=1):
-                    if re.search(pattern, line):
-                        absolute = path.resolve()
-                        matches += f"{absolute}:{i} {line}"
+        if path.is_file():
+            relative_path = path.relative_to(WORKDIR).as_posix()
+            if (
+                fnmatch.fnmatch(relative_path, file_pattern)
+                or fnmatch.fnmatch(path.name, file_pattern)
+            ):
+                with open(path, "r") as f:
+                    for i, line in enumerate(f.readlines(), start=1):
+                        if re.search(pattern, line):
+                            absolute = path.resolve()
+                            matches += f"{absolute}:{i} {line}"
     return matches
 
 

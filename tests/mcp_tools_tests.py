@@ -3,6 +3,8 @@ import tempfile
 from pathlib import Path
 import os
 import subprocess
+from unittest.mock import patch
+import mcp_tools_swebench
 from mcp_tools_swebench import (
     read_file,
     edit_file,
@@ -136,6 +138,21 @@ class MCPToolsTests(unittest.TestCase):
         for i, (expected, test) in enumerate(test_content, start=1):
             self.assertEqual(expected, test)
             print(f"\x1b[32mTEST {i} - PASS \x1b[0m")
+
+    def test_search_code_matches_relative_patterns(self):
+        with patch.object(mcp_tools_swebench, "WORKDIR", self.repo_path):
+            source_match = search_code("return", "src/*.py")
+            test_match = search_code("test_add", "test_*.py")
+
+        self.assertEqual(
+            source_match,
+            f"{self.src_dir}/calculator.py:2     return a + b\n",
+        )
+        self.assertEqual(
+            test_match,
+            f"{self.tests_dir}/test_calculator.py:5"
+            "     def test_add(self):\n",
+        )
 
     def test_search_function_or_class_definition_in_code(self):
         print("\x1b[92m\n\n[TEST] search_function_or_class_definition_in_code()\x1b[0m")
