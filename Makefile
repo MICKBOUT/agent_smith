@@ -6,8 +6,8 @@ MYPY_EXCLUDE	= --exclude '(^|/)(\.venv|\.dev|moulinette)(/|$$)'
 
 SRC		= student
 CACHE	= cache
-MODEL_NAME ?= gemini-4-hydrogen
-PROVIDER_URL ?= "https://generativelanguage.googleapis.com/v1beta/openai/"
+MODEL_NAME ?= gemma4-32k:latest
+PROVIDER_URL ?= "http://localhost:11434/v1"
 
 .PHONY: install get-task-mbpp get-task-swebench get-task-both run-mbpp run-swebench benchmark-swebench moulinette-mbpp moulinette-swe lint lint-strict clean
 
@@ -60,6 +60,7 @@ test:
 
 clean:
 	uv clean
-	rm -rf $(VENV) $(CACHE)
+	rm -rf $(CACHE)
 	find . -type d -name "__pycache__" -exec rm -rf {} +
 	find . -type d -name ".mypy_cache" -exec rm -rf {} +
+	find . -type d -name ".venv" -exec rm -rf {} +
