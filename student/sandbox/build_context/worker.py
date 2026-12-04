@@ -11,7 +11,21 @@ import subprocess
 
 from sandbox_utils import get_new_namespace  # type: ignore
 
-SOCKET_PATH = "/run/sandbox-control/sandbox.sock"
+CONTROL_SOCKET_PATH = "/run/sandbox-control/sandbox.sock"
+MCP_SOCKET_PATH = "/run/sandbox-control/mcp.sock"
+
+
+def make_mcp_wrapper(tool_info: dict, mcp_sock: socket.socket):
+    name = tool_info["name"]
+
+    def wrapper(**kwargs):
+        # Mock temporaire pour vérifier l'injection aujourd'hui
+        print(f"[MCP MOCK] Appel de '{name}' avec kwargs={kwargs}")
+        return {"mock_tool": name, "received_kwargs": kwargs}
+
+    wrapper.__name__ = name
+    wrapper.__doc__ = tool_info.get("description", "")
+    return wrapper
 
 
 def main() -> None:
@@ -37,9 +51,20 @@ def main() -> None:
         return
 
     control = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    control.connect(SOCKET_PATH)
+    control.connect(CONTROL_SOCKET_PATH)
+
+    mcp_sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    mcp_sock.connect(MCP_SOCKET_PATH)
 
     try:
+        with mcp_sock.makefile("r", encoding="utf-8") as mcp_reader:
+            init_line = mcp_reader.readline()
+            if init_line:
+                init_data = json.loads(init_line)
+                for tool_info in init_data.get("tools", []):
+                    namespace[tool_info["name"]] = make_mcp_wrapper(
+                        tool_info, mcp_sock
+                    )
         reader = control.makefile("r", encoding="utf-8")
         try:
             while True:

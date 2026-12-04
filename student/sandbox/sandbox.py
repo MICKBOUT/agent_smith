@@ -1,5 +1,5 @@
 """
-
+#  todo man exposed in the sandbox.
 """
 
 import sys
@@ -14,14 +14,39 @@ import argparse
 import tempfile
 import uuid
 import signal
+import asyncio
+import os
 
+import shlex
 from pathlib import Path
 from urllib.parse import urlparse
 
 from common.models import SandboxError, SandboxConfig
 
-from .docker_init import Container, CONTROL_SOCKET, FINAL_ANSWER_SOCKET
+from .docker_init import Container, CONTROL_SOCKET, FINAL_ANSWER_SOCKET, MCP_SOCKET
 from .sandbox_loader import load_python_file, load_json_template
+
+from fastmcp import Client
+from fastmcp.client.transports import StdioTransport
+
+
+class Mode:
+    def __init__(self, mode: str, value: str):
+        self.mode: str = mode.upper()
+        if self.mode == "STDIO":
+            self.value = shlex.split(value)
+            if self.value[0] not in ["python", "python3"]:
+                raise ValueError(
+                    "command must use a valid python interpreter."
+                )
+
+            self.transport = StdioTransport(
+                command=sys.executable, args=self.value[1:],
+                env={"TESTBED_PATH": os.environ.get("TESTBED_PATH")}
+            )
+        else:
+            self.value: list[str] = [value]
+            self.transport = value
 
 
 class Sandbox:
@@ -32,14 +57,11 @@ class Sandbox:
     BOX = "\001\033[1;38;2;80;150;255m\002"
     NAME = f"{SAND}sand{BOX}box{RESET}> "
 
-    # LOGO = (
-    #     "░█████████                 ░████  ░██████    ░████     ░████     ░████   ", "░██     ░██               ░██    ░██   ░██  ░██ ░██   ░██ ░██   ░██ ░██  ", "░██     ░██  ░██████   ░████████       ░██ ░██ ░████ ░██ ░████ ░██ ░████ ", "░█████████        ░██     ░██      ░█████  ░██░██░██ ░██░██░██ ░██░██░██ ", "░██          ░███████     ░██          ░██ ░████ ░██ ░████ ░██ ░████ ░██ ", "░██         ░██   ░██     ░██    ░██   ░██  ░██ ░██   ░██ ░██   ░██ ░██  ", "░██          ░█████░██    ░██     ░██████    ░████     ░████     ░████   ",
-    # )
+    LOGO = "logo"  # todo: choose an ascii logo.
 
-    # LOGO = "\n".join(LOGO)
-    # print(LOGO)
+    LOGO = "\n".join(LOGO)
 
-    def __init__(self, config: SandboxConfig, **kwargs) -> None:
+    def __init__(self, config: SandboxConfig, mode: Mode | None = None, **kwargs) -> None:
         """
         init the config and init the container.
 
@@ -50,8 +72,16 @@ class Sandbox:
         if self.quiet not in [True, False]:
             self.quiet = False
 
-        # if not self.quiet:
-        #     print(self.LOGO, file=sys.stderr)
+        self.mode = mode
+        self.tools = []
+
+        if not self.quiet:
+            print(self.LOGO, file=sys.stderr)
+            if self.mode is not None:
+                print(f"Running sandbox with {mode.mode} mode.")
+            else:
+                print("Running native sandbox mode.")
+
         self.config = config
         self.timeout = config.max_execution_time_seconds
         self.authorized_imports = config.authorized_imports
@@ -59,6 +89,21 @@ class Sandbox:
         self.allowed_directories = config.allowed_directories
 
         self.container = Container(quiet=self.quiet)
+
+    async def setup_tools(self, mode: Mode | None):  # todo test with http server
+        if mode is None:
+            return None
+
+        else:
+            async with Client(mode.transport) as client:
+                self.tools = await client.list_tools()
+
+    def print_tools(self):
+        if self.tools is None:
+            print("None")
+            return None
+        for tool in self.tools:
+            print(tool.name)
 
     def repl(self) -> None:
         """
@@ -70,18 +115,27 @@ class Sandbox:
         control_directory = Path(temporary_directory.name)
         control_directory.chmod(0o711)
 
-        socket_path = control_directory / Path(CONTROL_SOCKET).name
-        listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        listener.bind(str(socket_path))
-        socket_path.chmod(0o666)
-        listener.listen(1)
-        listener.settimeout(0.2)  # its for recv and accept ops
+        mcp_socket_path = control_directory / Path(MCP_SOCKET).name
+        mcp_listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        mcp_listener.bind(str(mcp_socket_path))
+        mcp_socket_path.chmod(0o666)
+        mcp_listener.listen(1)
+        mcp_listener.settimeout(0.2)
+
+        control_socket_path = control_directory / Path(CONTROL_SOCKET).name
+        control_listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        control_listener.bind(str(control_socket_path))
+        control_socket_path.chmod(0o666)
+        control_listener.listen(1)
+        control_listener.settimeout(0.2)  # its for recv and accept ops
 
         final_answer_path = control_directory / Path(FINAL_ANSWER_SOCKET).name
         final_answer_listener = None
 
         worker = None
         control = None
+        mcp_conn = None
+
         container_name = f"agent-smith-repl-{uuid.uuid4().hex[:12]}"
         handled_signals = (signal.SIGHUP, signal.SIGTERM)
         previous_handlers = {
@@ -101,7 +155,7 @@ class Sandbox:
             final_answer_path.chmod(0o666)
             final_answer_listener.setblocking(False)
 
-            worker, container_name = self.container.run_interactive(
+            worker, container_name = self.container.run_repl(
                 [" ".join(self.authorized_imports), FINAL_ANSWER_SOCKET],
                 control_directory,
                 self.config.max_memory_mb,
@@ -111,7 +165,7 @@ class Sandbox:
             startup_deadline = time.monotonic() + 10
             while control is None:
                 try:
-                    control, _ = listener.accept()
+                    control, _ = control_listener.accept()
                 except socket.timeout:
                     if worker.poll() is not None:
                         raise RuntimeError(
@@ -123,6 +177,27 @@ class Sandbox:
                             "The Docker worker did not connect to its "
                             "Unix control socket."
                         )
+
+            while mcp_conn is None:
+                try:
+                    mcp_conn, _ = mcp_listener.accept()
+                except socket.timeout:
+                    if worker.poll() is not None:
+                        raise RuntimeError(
+                            "The Docker worker stopped before connecting to MCP socket."
+                        )
+                    if time.monotonic() >= startup_deadline:
+                        raise TimeoutError(
+                            "The Docker worker did not connect to its MCP socket."
+                        )
+
+            tools_payload = {
+                "tools": [
+                    {"name": tool.name, "description": tool.description or ""}
+                    for tool in self.tools
+                ]
+            }
+            mcp_conn.sendall((json.dumps(tools_payload) + "\n").encode("utf-8"))
 
             while True:
                 if worker.poll() is not None:
@@ -175,7 +250,7 @@ class Sandbox:
                 control.close()
             if final_answer_listener is not None:
                 final_answer_listener.close()
-            listener.close()
+            control_listener.close()
             if worker is not None:
                 self.container.stop_interactive(worker, container_name)
             temporary_directory.cleanup()
@@ -262,7 +337,7 @@ class Sandbox:
 
         return result
 
-
+#  todo change docs and type hints
 def parse_args() -> tuple[SandboxConfig, str | None] | None:
     """
     parser with argparse to load a config template file.
@@ -272,6 +347,7 @@ def parse_args() -> tuple[SandboxConfig, str | None] | None:
         with the python code to be executed.
         None: if any error has occured.
     """
+    mode = None
     parser = argparse.ArgumentParser(
         description="CLI tool for sandbox"
     )
@@ -311,8 +387,11 @@ def parse_args() -> tuple[SandboxConfig, str | None] | None:
     if args.mcp_server is not None and args.mcp_stdio is not None:
         raise SandboxError("You can't use stdio + http mode for MCP!")
 
-    if args.mcp_server is not None and not bool(urlparse(args.mcp_server).netloc):
-        raise ValueError(f"{args.mcp_server} is not valid for mcp server!")
+    if args.mcp_server is not None:
+        if not bool(urlparse(args.mcp_server).netloc):
+            raise ValueError(f"{args.mcp_server} is not valid for mcp server!")
+        else:
+            mode = Mode("SERVER", args.mcp_server)
 
     if args.mcp_stdio is not None:
         try:
@@ -320,7 +399,7 @@ def parse_args() -> tuple[SandboxConfig, str | None] | None:
         except Exception:
             raise ValueError(f"{filename} is not a valid file!")
         else:
-            args.mcp_stdio = filename
+            mode = Mode("STDIO", args.mcp_stdio)
 
     if args.execute is not None:
         code = load_python_file(args.execute)
@@ -336,22 +415,29 @@ def parse_args() -> tuple[SandboxConfig, str | None] | None:
             print("Running sandbox's REPL with default config.")
 
     if model is not None:
-        return model, code
+        return model, code, mode
 
     if args.template:
         print("Fallback with default config")
 
-    return SandboxConfig(), code
+    return SandboxConfig(), code, mode
 
 
-def main() -> None:
+async def async_main() -> None:
     """Main function for uv run sandbox command."""
-    args = parse_args()
+    try:
+        args = parse_args()
+    except (ValueError, SandboxError) as err:
+        print(err)
+        return
+
     if args is None:
         return
 
-    config, code = args
-    sandbox = Sandbox(config)
+    config, code, mode = args
+    sandbox = Sandbox(config, mode)
+    await sandbox.setup_tools(mode)
+    sandbox.print_tools()
 
     if code is None:
         try:
@@ -372,5 +458,8 @@ def main() -> None:
             print(f"Code executed with exit code {result.returncode}.")
 
 
-if __name__ == "__main__":
-    main()
+def main():
+    try:
+        asyncio.run(async_main())
+    except OSError as err:
+        print(err)

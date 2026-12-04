@@ -10,9 +10,12 @@ from uuid import uuid4
 from common.models import SandboxError
 
 IMAGE_NAME = "agent-smith-sandbox"
+
 CONTROL_DIRECTORY = "/run/sandbox-control"
+
 CONTROL_SOCKET = f"{CONTROL_DIRECTORY}/sandbox.sock"
 FINAL_ANSWER_SOCKET = f"{CONTROL_DIRECTORY}/final-answer.sock"
+MCP_SOCKET = "/run/sandbox-control/mcp.sock"
 
 
 class Container:
@@ -80,7 +83,11 @@ class Container:
                 f"--memory={max_memory}m", f"--memory-swap={max_memory}m",
                 "--network=none",
                 "--mount",
-                f"type=bind,source={directory},target={CONTROL_DIRECTORY}",
+                (
+                    "type=bind,",
+                    f"source={directory}",
+                    f"target={CONTROL_DIRECTORY}",
+                )
             ]
             command.extend(directory_mounts)
             command.extend(
@@ -110,7 +117,7 @@ class Container:
 
         return result
 
-    def run_interactive(
+    def run_repl(
         self,
         args: list[str],
         control_directory: Path,
