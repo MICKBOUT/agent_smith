@@ -1,8 +1,0 @@
-mkdir: cannot create directory ‘/testbed’: Read-only file system
-SyntaxError: invalid syntax (<sandbox>, line 1)
-SyntaxError: invalid syntax (<sandbox>, line 1)
-TypeError: SafeBuiltins.<lambda>() takes 1 positional argument but 2 were given
-TypeError: SafeBuiltins.<lambda>() takes 1 positional argument but 2 were given
-TypeError: SafeBuiltins.<lambda>() takes 1 positional argument but 2 were given
-TypeError: SafeBuiltins.<lambda>() takes 1 positional argument but 2 were given
-TypeError: SafeBuiltins.<lambda>() takes 1 positional argument but 2 were given

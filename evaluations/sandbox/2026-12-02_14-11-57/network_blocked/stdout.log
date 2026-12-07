@@ -1,8 +1,0 @@
-sha256:c0fe8342ef327f0362351947ced64397a51c85c7bfeab8e65271d7d473299d65
-OK: TCP connection blocked
-OK: HTTP request blocked
-OK: HTTPS connection blocked
-OK: requests library blocked
-OK: non-network imports work
-=== NETWORK BLOCKED TEST COMPLETE ===
-Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config.json...

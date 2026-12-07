@@ -1,7 +1,0 @@
-sha256:4fb69404463928e1893c5cdeb751fb3eecac95aa0e20d4376ff1a05288066191
-OK: eval blocked
-OK: exec blocked
-OK: compile blocked
-FAIL: safe builtins broken
-=== BUILTINS BLOCKED TEST COMPLETE ===
-Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config.json...

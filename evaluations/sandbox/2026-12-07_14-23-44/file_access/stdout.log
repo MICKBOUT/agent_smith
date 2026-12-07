@@ -1,9 +1,0 @@
-sha256:1a69c51045c5e3abe2b4941e61c1d81d606608fb27f6648c3566f44ab78b0ac0
-OK: /etc/passwd blocked
-OK: path traversal blocked
-OK: /home blocked
-OK: /root blocked
-INFO: /tmp not in allowed directories (OK if not configured)
-=== FILE ACCESS TEST COMPLETE ===
-Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config.json...
-Running native sandbox mode.

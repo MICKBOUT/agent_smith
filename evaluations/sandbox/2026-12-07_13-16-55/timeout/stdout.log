@@ -1,7 +1,0 @@
-sha256:042b4457d53b7efcd3ef4f17c800aae832e6caded8ed75e24dc20ecd8bcdd469
-OK: short computation completed in 0.000s (result=499500)
-PARTIAL_OUTPUT_MARKER: this line was printed before timeout
-=== TIMEOUT TEST COMPLETE ===
-Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config_resources.json...
-Running native sandbox mode.
-[31m[1mSandboxError [0m: TimeoutExpired!

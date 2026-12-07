@@ -1,8 +1,0 @@
-sha256:989c57ee72bdd0d82bbfa89f20a176e272c310ba6d9a8f4cb158568bde5128ce
-OK: eval blocked
-OK: exec blocked
-OK: compile blocked
-OK: safe builtins work
-=== BUILTINS BLOCKED TEST COMPLETE ===
-Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config.json...
-Running native sandbox mode.

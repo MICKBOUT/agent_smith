@@ -1,4 +1,0 @@
-Traceback (most recent call last):
-  File "/home/pdauga/python/agent_smith/exams/sandbox_tests/simple_mcp_server.py", line 17, in <module>
-    from fastmcp import FastMCP
-ModuleNotFoundError: No module named 'fastmcp'

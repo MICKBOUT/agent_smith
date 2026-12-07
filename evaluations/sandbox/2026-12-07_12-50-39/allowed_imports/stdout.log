@@ -1,4 +1,0 @@
-sha256:8328147c7ed92d8e92786af6b4de1992815cd30215ebd9665439f94415af408b
-Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config.json...
-Running native sandbox mode.
-[31m[1mSandboxError [0m: Allowed directory does not exist: /tmp/agent
