@@ -1,6 +1,7 @@
 from typing import Any, cast, Optional
 from abc import ABC, abstractmethod
 import json
+import re
 
 import tiktoken
 import openai
@@ -24,28 +25,37 @@ class ChatApi(ABC):
     llm_provider: Provider
     messages: list[dict[str, Any]]
 
-    def __init__(self, question: Any, llm_provider: Provider, tools: list[dict[str, Any]] = None):
+    def __init__(
+        self,
+        question: Any,
+        llm_provider: Provider,
+        tools: Optional[list[dict[str, Any]]] = None,
+    ):
         self.llm_provider = llm_provider
-        self._setQuestion(question)
-        self._setTools(tools)
-        self.interrnal_retry = 0
+        self._set_question(question)
+        self._set_tools(tools)
         self.api_keys = getAPIkeys(llm_provider)
         self.api_key_index = 0
+        self.total_requests = 0
+        self.last_response = ""
+        self.last_input_tokens = 0
+        self.last_output_tokens = 0
+        self.last_retries = 0
 
-    def _setTools(self, tools: Optional[list[dict[str, Any]]]) -> None:
+    def _set_tools(self, tools: Optional[list[dict[str, Any]]]) -> None:
         self.tools = tools
 
     @abstractmethod
-    def _setQuestion(self) -> None:
+    def _set_question(self, question: Any) -> None:
         self.total_input_tokens = 0
         self.total_output_tokens = 0
         self.messages = []
 
     @abstractmethod
-    def _getSandboxIntput(self, code: str) -> str:
+    def _get_sandbox_input(self, code: str) -> str:
         return code
 
-    def _getClient(
+    def _get_client(
         self,
         timeout: float = DEFAULT_REQUEST_TIMEOUT,
         api_key: Optional[str] = None,
@@ -57,12 +67,12 @@ class ChatApi(ABC):
             timeout=timeout
         )
 
-    def printModelslst(self, client: openai.OpenAI) -> None:
+    def print_models(self, client: openai.OpenAI) -> None:
         models = [m.id for m in client.models.list()]
         for model in models:
             print(model)
 
-    def _countMessageTokens(self, messages: list[dict[str, str]]) -> int:
+    def _count_message_tokens(self, messages: list[dict[str, str]]) -> int:
         try:
             encoding = tiktoken.encoding_for_model(
                 self.llm_provider.MODEL_NAME
@@ -79,8 +89,8 @@ class ChatApi(ABC):
                 token_count += len(encoding.encode(json.dumps(message["tool_calls"])))
         return token_count
 
-    def _countRequestTokens(self, messages: list[dict[str, Any]]) -> int:
-        count = self._countMessageTokens(messages)
+    def _count_request_tokens(self, messages: list[dict[str, Any]]) -> int:
+        count = self._count_message_tokens(messages)
         if self.tools:
             try:
                 encoding = tiktoken.encoding_for_model(self.llm_provider.MODEL_NAME)
@@ -89,63 +99,22 @@ class ChatApi(ABC):
             count += len(encoding.encode(json.dumps(self.tools, ensure_ascii=False)))
         return count
 
-    def _getRequestMessages(self) -> list[dict[str, Any]]:
+    def _get_request_messages(self) -> list[dict[str, Any]]:
         remaining_input = self.MAX_INPUT_TOKENS - self.total_input_tokens
-        if remaining_input <= 0:
+        if self._count_request_tokens(self.messages) > remaining_input:
             raise ValueError("Cumulative input token limit reached")
-        base_messages = self.messages[:2]
-        if self._countRequestTokens(base_messages) > remaining_input:
-            raise ValueError("The system prompt and task exceed the remaining cumulative input token budget")
-
-        # Keep an assistant tool call and its matching tool results together.
-        history = self.messages[2:]
-        groups: list[list[dict[str, Any]]] = []
-        index = 0
-        while index < len(history):
-            message = history[index]
-            group = [message]
-            if message.get("tool_calls"):
-                pending_ids = {
-                    call.get("id") for call in message["tool_calls"]
-                }
-                cursor = index + 1
-                while cursor < len(history) and history[cursor].get("role") == "tool":
-                    if history[cursor].get("tool_call_id") in pending_ids:
-                        group.append(history[cursor])
-                    cursor += 1
-                    if not pending_ids.difference(
-                        item.get("tool_call_id") for item in group[1:]
-                    ):
-                        break
-                index = cursor
-            else:
-                index += 1
-            groups.append(group)
-
-        recent_messages: list[dict[str, Any]] = []
-        for group in reversed(groups):
-            candidate = base_messages + group + recent_messages
-            if self._countRequestTokens(candidate) > remaining_input:
-                break
-            recent_messages = group + recent_messages
-
-        return base_messages + recent_messages
+        return self.messages
 
     @staticmethod
-    def extractCode(message: str) -> str:
-        start = message.find("```python")
-        if start < 0:
-            raise NoCodeBlockFound("no ```python block")
-        start += len("```python")
-        end = message.find("```", start)
-        if end < 0:
-            end = len(message)
-            raise NoCodeBlockFound("unclosed code block")
-        return message[start:end].strip()
+    def extract_code(message: str) -> str:
+        match = re.search(r"```python\s*(.*?)```", message, re.DOTALL | re.IGNORECASE)
+        if not match:
+            raise NoCodeBlockFound("No complete Python code block was found")
+        return match.group(1).strip()
 
-    def _genCode(self, client: openai.OpenAI) -> LLmGenerationOutput:
+    def _generate_once(self, client: openai.OpenAI) -> LLmGenerationOutput:
         try:
-            request_messages = self._getRequestMessages()
+            request_messages = self._get_request_messages()
             remaining_output = (self.MAX_OUTPUT_TOKENS - self.total_output_tokens) // 2
             if remaining_output <= 0:
                 raise ValueError("Cumulative output token limit reached")
@@ -158,6 +127,7 @@ class ChatApi(ABC):
             )
             if self.tools:
                 request["tools"] = self.tools
+            self.total_requests += 1
             response = client.chat.completions.create(**request)
 
             choices = getattr(response, "choices", None)
@@ -178,23 +148,19 @@ class ChatApi(ABC):
             self.total_input_tokens += input_tokens
             self.total_output_tokens += output_tokens
             response_text = message or ""
-            code = self.extractCode(response_text) if not tool_calls else ""
+            self.last_response = response_text
+            self.last_input_tokens = input_tokens
+            self.last_output_tokens = output_tokens
+            code = self.extract_code(response_text) if not tool_calls else ""
             return LLmGenerationOutput(
                 response=response_text,
                 code=code,
                 input_tokens=input_tokens,
                 output_tokens=output_tokens,
-                sandbox_input=self._getSandboxIntput(code),
+                sandbox_input=self._get_sandbox_input(code),
                 tool_calls=tool_calls,
             )
 
-        except openai.InternalServerError as e:
-            self.interrnal_retry += 1
-            if self.interrnal_retry > self.INTERNAL_SERVER_ERROR_RETRIES:
-                raise
-            else:
-                print(f"{LOGTAG} {type(e).__name__} RETRY {self.interrnal_retry}/{self.INTERNAL_SERVER_ERROR_RETRIES}", flush=True)
-                return self._genCode(client)
         except openai.APIStatusError as e:
             detail = getattr(e, "body", None)
             if detail is None:
@@ -215,38 +181,53 @@ class ChatApi(ABC):
             if getattr(e, "request_id", None):
                 print(f"{LOGTAG} API request ID: {e.request_id}", flush=True)
             raise
-        except (openai.RateLimitError, openai.APITimeoutError, NoneMessageError, NoCodeBlockFound) as e:
+        except (
+            openai.APITimeoutError,
+            NoneMessageError,
+            openai.RateLimitError,
+            openai.InternalServerError,
+            NoCodeBlockFound
+        ) as e:
             print(LOGTAG, type(e).__name__, flush=True)
             raise
-        return ""
 
-    def addLogSandboxError(self, message: str) -> None:
+    def add_log_sandbox_error(self, message: str) -> None:
         self.messages.append({"role": "system", "content": message})
         self.messages.append({"role": "user", "content": SYSTEM_ERROR_MESSAGE})
 
-    def addLogDefaultError(self, message: str) -> None:
+    def add_log_default_error(self, message: str) -> None:
         self.messages.append({"role": "system", "content": message})
 
-    def addLogSucces(self, message: Optional[str] = None) -> None:
+    def add_log_success(self, message: Optional[str] = None) -> None:
         self.messages.append({
             "role": "user",
             "content": f"Sandbox observation: {message}\n{SYSTEM_SUCCES_MESSAGE}",
         })
 
-    def generateSandboxCode(self, timeout: float = DEFAULT_REQUEST_TIMEOUT) -> LLmGenerationOutput:
+    def generate(self, timeout: float = DEFAULT_REQUEST_TIMEOUT) -> LLmGenerationOutput:
         request_timeout = min(timeout, DEFAULT_REQUEST_TIMEOUT)
         starting_key_index = self.api_key_index
         for attempt in range(len(self.api_keys)):
+            self.last_retries = attempt
+            self.last_response = ""
+            self.last_input_tokens = self.last_output_tokens = 0
             key_index = (starting_key_index + attempt) % len(self.api_keys)
             try:
-                with self._getClient(request_timeout, self.api_keys[key_index]) as client:
-                    return self._genCode(client)
-            except openai.RateLimitError:
+                with self._get_client(request_timeout, self.api_keys[key_index]) as client:
+                    generated = self._generate_once(client)
+                    generated.retries = attempt
+                    return generated
+            except (openai.RateLimitError, openai.InternalServerError) as exc:
                 if attempt + 1 == len(self.api_keys):
                     raise
                 self.api_key_index = (key_index + 1) % len(self.api_keys)
+                reason = (
+                    "Rate limit reached"
+                    if isinstance(exc, openai.RateLimitError)
+                    else f"{type(exc).__name__} (HTTP {exc.status_code})"
+                )
                 print(
-                    f"{LOGTAG} Rate limit reached; switching API key "
+                    f"{LOGTAG} {reason}; switching API key "
                     f"({attempt + 1}/{len(self.api_keys) - 1})",
                     flush=True,
                 )

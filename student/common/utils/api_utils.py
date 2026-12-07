@@ -1,4 +1,5 @@
 import os
+import re
 from functools import lru_cache
 
 from common.config import Provider
@@ -34,11 +35,7 @@ def getAPIkey(provider: Provider) -> str:
 
 
 def extractCode(message: str) -> str:
-    start = message.find("```python")
-    if start < 0:
-        raise NoCodeBlockFound("no ```python block")
-    start += len("```python")
-    end = message.find("```", start)
-    if end < 0:
-        raise NoCodeBlockFound("unclosed code block")
-    return message[start:end].strip()
+    match = re.search(r"```python\s*(.*?)```", message, re.DOTALL | re.IGNORECASE)
+    if not match:
+        raise NoCodeBlockFound("No complete Python code block was found")
+    return match.group(1).strip()

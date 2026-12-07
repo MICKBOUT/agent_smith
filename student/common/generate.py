@@ -27,11 +27,11 @@ from common.models import (
 
 
 TaskInput = TypeVar("TaskInput", SWEBenchTaskInput, MBPPTaskInput)
-ChatApi = TypeVar("ChatApi", ChatApiMbpp, ChatApiSwe)
+ChatClient = TypeVar("ChatClient", ChatApiMbpp, ChatApiSwe)
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
-async def _mcp_result_text(result: Any) -> str:
+def _mcp_result_text(result: Any) -> str:
     """Convert FastMCP's typed result into text for the model conversation."""
     data = getattr(result, "data", None)
     if data is not None:
@@ -48,7 +48,7 @@ async def _mcp_result_text(result: Any) -> str:
     )
 
 
-class Generate(ABC, Generic[TaskInput, ChatApi]):
+class Generate(ABC, Generic[TaskInput, ChatClient]):
     MAX_ITERATION: int
     GENERATION_TIMEOUT: int
     SYSTEM_PROMPT: str
@@ -62,20 +62,20 @@ class Generate(ABC, Generic[TaskInput, ChatApi]):
         self.completed = False
         self.steps: list[StepMetrics] = []
         self.error: str | None = None
-        self.request_count = 0
+        self.iterations = 0
         self.transport = transport
 
     @abstractmethod
-    def getChat(self, provider: Provider) -> ChatApi:
+    def create_chat(self, provider: Provider) -> ChatClient:
         raise NotImplementedError
 
-    async def genTools(self, client: Any) -> None:
+    async def load_tools(self, client: Any) -> None:
         return None
 
     @abstractmethod
-    async def tryGeneration(
+    async def run_step(
         self,
-        chat: ChatApi,
+        chat: ChatClient,
         client: Any,
         iteration: int,
         remaining: float,
@@ -88,7 +88,7 @@ class Generate(ABC, Generic[TaskInput, ChatApi]):
 
     def record_step(
         self,
-        chat: ChatApi,
+        chat: ChatClient,
         generated: LLmGenerationOutput,
         iteration: int,
         request_time_ms: float,
@@ -112,19 +112,19 @@ class Generate(ABC, Generic[TaskInput, ChatApi]):
                 else generated.sandbox_input
             ),
             sandbox_output=sandbox_output,
-            retries=0,
+            retries=generated.retries,
         ))
 
-    def build_solution(self, chat: ChatApi, total_time: float) -> SolutionOutput:
+    def build_solution(self, chat: ChatClient | None, total_time: float) -> SolutionOutput:
         return SolutionOutput(
             task_id=self.task_id,
             benchmark=self.BENCHMARK,
             success=self.completed and bool(self.solution),
             solution=self.solution,
-            iterations=len(self.steps),
-            total_requests=self.request_count,
-            total_input_tokens=chat.total_input_tokens,
-            total_output_tokens=chat.total_output_tokens,
+            iterations=self.iterations,
+            total_requests=chat.total_requests if chat else 0,
+            total_input_tokens=chat.total_input_tokens if chat else 0,
+            total_output_tokens=chat.total_output_tokens if chat else 0,
             total_time_seconds=total_time,
             steps=self.steps,
             system_prompt=self.SYSTEM_PROMPT,
@@ -137,41 +137,59 @@ class Generate(ABC, Generic[TaskInput, ChatApi]):
     ) -> SolutionOutput:
         client = fastmcp.Client(self.transport)
         start_time = time.monotonic()
+        chat = None
 
-        async with client:
-            await self.genTools(client)
-            chat = self.getChat(provider)
-            deadline = start_time + self.GENERATION_TIMEOUT
+        try:
+            async with client:
+                await self.load_tools(client)
+                chat = self.create_chat(provider)
+                deadline = start_time + self.GENERATION_TIMEOUT
 
-            for iteration in range(1, self.MAX_ITERATION + 1):
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    self.error = "Generation timed out"
-                    break
+                for iteration in range(1, self.MAX_ITERATION + 1):
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        self.error = "Generation timed out"
+                        break
 
-                request_started = time.monotonic()
-                self.request_count += 1
+                    self.iterations = iteration
+                    request_started = time.monotonic()
+                    try:
+                        should_stop = await self.run_step(
+                            chat, client, iteration, remaining, request_started
+                        )
+                    except Exception as exc:
+                        self.error = (
+                            f"{self.BENCHMARK} step {iteration} failed: "
+                            f"{type(exc).__name__}: {exc}"
+                        )
+                        self.record_step(
+                            chat,
+                            LLmGenerationOutput(
+                                response=chat.last_response,
+                                input_tokens=chat.last_input_tokens,
+                                output_tokens=chat.last_output_tokens,
+                                retries=chat.last_retries,
+                                sandbox_input="",
+                            ),
+                            iteration,
+                            (time.monotonic() - request_started) * 1000,
+                            self.error,
+                        )
+                        break
+
+                    if should_stop:
+                        break
+                else:
+                    self.error = self.ITERATION_LIMIT_ERROR
+
                 try:
-                    should_stop = await self.tryGeneration(
-                        chat,
-                        client,
-                        iteration,
-                        remaining,
-                        request_started,
-                    )
+                    await self.finalize(client)
                 except Exception as exc:
-                    self.error = (
-                        f"{self.BENCHMARK} step {iteration} failed: "
-                        f"{type(exc).__name__}: {exc}"
-                    )
-                    break
-
-                if should_stop:
-                    break
-            else:
-                self.error = self.ITERATION_LIMIT_ERROR
-
-            await self.finalize(client)
+                    if not self.error:
+                        self.error = f"Could not finalize solution: {type(exc).__name__}: {exc}"
+        except Exception as exc:
+            if not self.error:
+                self.error = f"{self.BENCHMARK} run failed: {type(exc).__name__}: {exc}"
 
         return self.build_solution(chat, time.monotonic() - start_time)
 
@@ -193,14 +211,15 @@ class GenerateSwe(Generate[SWEBenchTaskInput, ChatApiSwe]):
                 **os.environ,
                 "TESTBED_PATH": str(testbed_path),
                 "SWEBENCH_IMAGE": question.docker_image,
+                "SWEBENCH_EVAL_SCRIPT": question.eval_script,
             },
         )
         super().__init__(question, transport, question.instance_id)
 
-    def getChat(self, provider: Provider) -> ChatApiSwe:
+    def create_chat(self, provider: Provider) -> ChatApiSwe:
         return ChatApiSwe(self.question, provider, self.tools)
 
-    async def genTools(self, client: Any) -> None:
+    async def load_tools(self, client: Any) -> None:
         self.tools = [
             {
                 "type": "function",
@@ -213,7 +232,7 @@ class GenerateSwe(Generate[SWEBenchTaskInput, ChatApiSwe]):
             for tool in await client.list_tools()
         ]
 
-    async def tryGeneration(
+    async def run_step(
         self,
         chat: ChatApiSwe,
         client: Any,
@@ -221,7 +240,7 @@ class GenerateSwe(Generate[SWEBenchTaskInput, ChatApiSwe]):
         remaining: float,
         request_started: float,
     ) -> bool:
-        generated = chat.generateSandboxCode(timeout=remaining)
+        generated = chat.generate(timeout=remaining)
         request_time_ms = (time.monotonic() - request_started) * 1000
         tool_observations: list[str] = []
 
@@ -233,17 +252,21 @@ class GenerateSwe(Generate[SWEBenchTaskInput, ChatApiSwe]):
             })
 
             for call in generated.tool_calls:
-                function = call["function"]
-                arguments = function.get("arguments", "{}")
-                if isinstance(arguments, str):
-                    arguments = json.loads(arguments)
+                function = call.get("function") or {}
+                if not isinstance(function, dict):
+                    function = {}
                 try:
-                    result = await client.call_tool(function["name"], arguments)
-                    result_text = await _mcp_result_text(result)
+                    name = function["name"]
+                    arguments = function.get("arguments", "{}")
+                    if isinstance(arguments, str):
+                        arguments = json.loads(arguments)
+                    result = await client.call_tool(name, arguments)
+                    result_text = _mcp_result_text(result)
                     if getattr(result, "is_error", False):
                         result_text = f"Tool error: {result_text}"
                 except Exception as tool_exc:
                     result = None
+                    name = function.get("name", "unknown")
                     result_text = (
                         f"Tool error: {type(tool_exc).__name__}: {tool_exc}. "
                         "This tool call failed; do not repeat the same invalid "
@@ -253,23 +276,16 @@ class GenerateSwe(Generate[SWEBenchTaskInput, ChatApiSwe]):
 
                 chat.messages.append({
                     "role": "tool",
-                    "tool_call_id": call["id"],
+                    "tool_call_id": call.get("id", ""),
                     "content": result_text,
                 })
-                tool_observations.append(f"{function['name']}: {result_text}")
+                tool_observations.append(f"{name}: {result_text}")
 
-                if function["name"] == "get_patch":
-                    if (
-                        result is not None
-                        and not getattr(result, "is_error", False)
-                        and result_text
-                        and not result_text.startswith("git diff failed")
-                    ):
-                        self.solution = result_text
-                        self.completed = True
+                if name == "get_patch":
+                    if result is not None and not getattr(result, "is_error", False) and result_text and not result_text.startswith("git diff failed"):
+                        self.solution, self.completed, self.error = result_text, True, None
                     else:
                         self.error = result_text or "get_patch returned an empty patch"
-                    return True
         else:
             chat.messages.append({"role": "assistant", "content": generated.response})
             chat.messages.append({
@@ -300,7 +316,7 @@ class GenerateSwe(Generate[SWEBenchTaskInput, ChatApiSwe]):
 
         try:
             patch_result = await client.call_tool("get_patch", {})
-            patch_text = await _mcp_result_text(patch_result)
+            patch_text = _mcp_result_text(patch_result)
             if (
                 not getattr(patch_result, "is_error", False)
                 and patch_text
@@ -322,7 +338,7 @@ class GenerateMbpp(Generate[MBPPTaskInput, ChatApiMbpp]):
     MAX_ITERATION = MAX_ITERATION_MBPP
     GENERATION_TIMEOUT = GENERATION_TIMEOUT_MBPP
     SYSTEM_PROMPT = SYSTEM_PROMPT_MBPP
-    BENCHMARK = "MBPP"  # "mbbp"
+    BENCHMARK = "mbpp"
     ITERATION_LIMIT_ERROR = "Maximum MBPP iterations reached without submitting a solution"
 
     def __init__(self, question: MBPPTaskInput):
@@ -330,13 +346,17 @@ class GenerateMbpp(Generate[MBPPTaskInput, ChatApiMbpp]):
             command=sys.executable,
             args=[str(PROJECT_ROOT / "mcp_tools_mbpp.py")],
             cwd=str(PROJECT_ROOT),
+            env={
+                **os.environ,
+                "MBPP_TEST_IMPORTS": json.dumps(question.test_imports),
+            },
         )
         super().__init__(question, transport, str(question.task_id))
 
-    def getChat(self, provider: Provider) -> ChatApiMbpp:
+    def create_chat(self, provider: Provider) -> ChatApiMbpp:
         return ChatApiMbpp(self.question, provider)
 
-    async def tryGeneration(
+    async def run_step(
         self,
         chat: ChatApiMbpp,
         client: Any,
@@ -345,10 +365,24 @@ class GenerateMbpp(Generate[MBPPTaskInput, ChatApiMbpp]):
         request_started: float,
     ) -> bool:
         try:
-            generated = chat.generateSandboxCode(timeout=remaining)
+            generated = chat.generate(timeout=remaining)
         except (NoneMessageError, NoCodeBlockFound) as exc:
+            request_time_ms = (time.monotonic() - request_started) * 1000
             self.error = str(exc)
-            chat.addLogDefaultError(self.error)
+            self.record_step(
+                chat,
+                LLmGenerationOutput(
+                    response=chat.last_response,
+                    input_tokens=chat.last_input_tokens,
+                    output_tokens=chat.last_output_tokens,
+                    retries=chat.last_retries,
+                    sandbox_input="",
+                ),
+                iteration,
+                request_time_ms,
+                self.error,
+            )
+            chat.add_log_default_error(self.error)
             return False
 
         request_time_ms = (time.monotonic() - request_started) * 1000
@@ -361,11 +395,26 @@ class GenerateMbpp(Generate[MBPPTaskInput, ChatApiMbpp]):
             {
                 "code": generated.code,
                 "test_list": self.question.test_list,
-                "test_imports": self.question.test_imports,
             },
         )
-        tool_result = json.loads(sandbox_result.data)
-        output = tool_result["output"]
+        if getattr(sandbox_result, "is_error", False):
+            output = _mcp_result_text(sandbox_result)
+            chat.add_log_sandbox_error(output)
+            self.error = output
+            self.record_step(chat, generated, iteration, request_time_ms, output)
+            return False
+
+        try:
+            tool_result = json.loads(_mcp_result_text(sandbox_result))
+            output = str(tool_result["output"])
+            success = bool(tool_result["success"])
+        except (json.JSONDecodeError, KeyError, TypeError) as exc:
+            output = f"Invalid run_tests response: {exc}"
+            chat.add_log_sandbox_error(output)
+            self.error = output
+            self.record_step(chat, generated, iteration, request_time_ms, output)
+            return False
+
         self.record_step(
             chat,
             generated,
@@ -381,10 +430,10 @@ class GenerateMbpp(Generate[MBPPTaskInput, ChatApiMbpp]):
             self.error = None
             return True
 
-        if tool_result["success"]:
+        if success:
             self.error = None
-            chat.addLogSucces(output)
+            chat.add_log_success(output)
         else:
             self.error = output
-            chat.addLogSandboxError(output)
+            chat.add_log_sandbox_error(output)
         return False

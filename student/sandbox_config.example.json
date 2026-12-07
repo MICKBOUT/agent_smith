@@ -1,0 +1,26 @@
+{
+  "authorized_imports": [
+    "math",
+    "collections",
+    "collections.abc",
+    "itertools",
+    "re",
+    "json",
+    "typing",
+    "functools",
+    "operator",
+    "heapq",
+    "bisect",
+    "copy",
+    "string",
+    "random",
+    "datetime",
+    "array",
+    "cmath"
+  ],
+  "allowed_directories": [
+    "/testbed"
+  ],
+  "max_execution_time_seconds": 30,
+  "max_memory_mb": 512
+}

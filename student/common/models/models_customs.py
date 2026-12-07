@@ -6,6 +6,7 @@ class LLmGenerationOutput(BaseModel):
     code: str = Field(default="", description="The code exctracted from the llm request")
     input_tokens: int = Field(..., description="The number of token in the input prompt")
     output_tokens: int = Field(..., description="The number of token in the output answer")
+    retries: int = Field(default=0, description="API retries before this response")
     sandbox_input: str = Field(..., description="The code with the test ready to be executed in the sandbox")
     tool_calls: list[dict] = Field(default_factory=list, description="Tool calls requested by the model")
 

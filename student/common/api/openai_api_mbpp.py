@@ -13,8 +13,8 @@ class ChatApiMbpp(ChatApi):
     MAX_INPUT_TOKENS = MAX_INPUT_TOKENS_MBPP
     MAX_OUTPUT_TOKENS = MAX_OUTPUT_TOKENS_MBPP
 
-    def _setQuestion(self, question: MBPPTaskInput) -> None:
-        super()._setQuestion()
+    def _set_question(self, question: MBPPTaskInput) -> None:
+        super()._set_question(question)
         self.question = question
         self.messages = [
             {"role": "system", "content": self.SYSTEM_PROMPT},
@@ -26,5 +26,5 @@ class ChatApiMbpp(ChatApi):
             },
         ]
 
-    def _getSandboxIntput(self, code) -> str:
+    def _get_sandbox_input(self, code: str) -> str:
         return "\n".join([*self.question.test_imports, code])

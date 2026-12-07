@@ -8,6 +8,7 @@ import re
 import subprocess
 import glob
 import os
+import shlex
 
 mcp = FastMCP("SWE tools")
 
@@ -63,11 +64,11 @@ def validate_mcp_paths(path_str: str, file: bool = True) -> Path:
 
 
 @mcp.tool
-def read_file(filepath: str, start_line: int, end_line: int) -> str | None:
+def read_file(filepath: str, start_line: int, end_line: int) -> str:
     """
     This function take a file path and return the lines between
     start_line and end_line included with index start a 1.
-    The format is the same than cat -e.
+    The output uses the line-number format required by the evaluation tool.
     if end_line too big, max index is used.
 
     Args:
@@ -123,7 +124,7 @@ def edit_file(filepath: str, old_str: str, new_str: str) -> str:
     count = content.count(old_str)
 
     if count == 0:
-        raise ValueError("pattern not found in '{filepath}'.")
+        raise ValueError(f"pattern not found in '{filepath}'.")
     if count > 1:
         raise ValueError(
             f"Ambiguous : '{old_str}' appear"
@@ -136,7 +137,7 @@ def edit_file(filepath: str, old_str: str, new_str: str) -> str:
 
 
 @mcp.tool
-def list_files(directory: str, pattern: str) -> str | None:
+def list_files(directory: str, pattern: str) -> str:
     """
     This functions take a target directory and return all the files in,
     according to the glob pattern.
@@ -149,16 +150,17 @@ def list_files(directory: str, pattern: str) -> str | None:
         str: all the files | Error message
     """
     try:
-        directory = validate_mcp_paths(directory, file=False)
+        directory_path = validate_mcp_paths(directory, file=False)
     except (FileNotFoundError, NotADirectoryError, ValueError) as exc:
         return (
             f"Error: {exc} The requested directory must exist inside the "
             "SWE-bench repository. Inspect the repository root with "
-            "list_files('/testbed', '*') and retry using an existing path."
+            "list_files(directory='/testbed', pattern='*') and retry using "
+            "an existing path."
         )
 
-    files = glob.glob(pattern, root_dir=directory, recursive=True)
-    resolved = [str((directory / file).resolve()) for file in files]
+    files = glob.glob(pattern, root_dir=directory_path, recursive=True)
+    resolved = [str((directory_path / file).resolve()) for file in files]
 
     if not resolved:
         return f"No files matched pattern {pattern!r} in {directory}."
@@ -183,12 +185,17 @@ def search_code(pattern: str, file_pattern: str) -> str:
         if any(part in black_list for part in path.parts):
             continue
 
-        if path.is_file() and fnmatch.fnmatch(path, file_pattern):
-            with open(path, "r") as f:
-                for i, line in enumerate(f.readlines(), start=1):
-                    if re.search(pattern, line):
-                        absolute = path.resolve()
-                        matches += f"{absolute}:{i} {line}"
+        if path.is_file():
+            relative_path = path.relative_to(WORKDIR).as_posix()
+            if (
+                fnmatch.fnmatch(relative_path, file_pattern)
+                or fnmatch.fnmatch(path.name, file_pattern)
+            ):
+                with open(path, "r") as f:
+                    for i, line in enumerate(f.readlines(), start=1):
+                        if re.search(pattern, line):
+                            absolute = path.resolve()
+                            matches += f"{absolute}:{i} {line}"
     return matches
 
 
@@ -228,10 +235,10 @@ def run_command(command: str, workdir: str) -> tuple[str, str, int]:
     Returns:
         str: stdout + stderr + exit code.
     """
-    workdir = validate_mcp_paths(workdir, file=False)
+    working_directory = validate_mcp_paths(workdir, file=False)
     image = os.environ.get("SWEBENCH_IMAGE")
     container_id = os.environ.get("SWEBENCH_CONTAINER_ID")
-    relative_workdir = workdir.relative_to(WORKDIR)
+    relative_workdir = working_directory.relative_to(WORKDIR)
     container_workdir = Path("/testbed") / relative_workdir
     if container_id:
         docker_command = [
@@ -263,7 +270,7 @@ def run_command(command: str, workdir: str) -> tuple[str, str, int]:
         result = subprocess.run(
             command,
             shell=True,
-            cwd=workdir,
+            cwd=working_directory,
             capture_output=True,
             text=True,
         )
@@ -275,19 +282,24 @@ def run_command(command: str, workdir: str) -> tuple[str, str, int]:
 
 
 @mcp.tool
-def run_tests() -> str:
-    """Run the SWE-bench evaluation script configured for this task."""
-    eval_script = os.environ.get("SWEBENCH_EVAL_SCRIPT")
-    if not eval_script:
-        raise RuntimeError("No SWE-bench evaluation script is configured.")
+def run_tests() -> tuple[str, str, int]:
+    """Execute the evaluation script supplied for the current SWE-bench task."""
+    eval_script = os.environ.get("SWEBENCH_EVAL_SCRIPT", "")
+    if not eval_script.strip():
+        raise RuntimeError(
+            "SWEBENCH_EVAL_SCRIPT is not set; cannot run the task evaluation."
+        )
+    if not os.environ.get("SWEBENCH_CONTAINER_ID") and not os.environ.get(
+        "SWEBENCH_IMAGE"
+    ):
+        raise RuntimeError(
+            "A SWE-bench Docker container or image is required to run tests."
+        )
 
-    stdout, stderr, returncode = run_command(eval_script, str(WORKDIR))
-    return json.dumps({
-        "success": returncode == 0,
-        "stdout": stdout,
-        "stderr": stderr,
-        "returncode": returncode,
-    })
+    return run_command(
+        f"bash -lc {shlex.quote(eval_script)}",
+        workdir=str(WORKDIR),
+    )
 
 
 @mcp.tool

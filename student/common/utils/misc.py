@@ -1,3 +1,4 @@
+import ast
 import json
 
 from common.models import MBPPTaskInput, SWEBenchTaskInput
@@ -15,7 +16,27 @@ def addTest(code: str, question: MBPPTaskInput) -> str:
 
 
 def sanitizeImport(modules: list[str]) -> list[str]:
-    return [ell for ell in modules if ell[:7] == "import "]
+    allowed: list[str] = []
+    for statement in modules:
+        if not statement.strip():
+            continue
+        try:
+            parsed = ast.parse(statement)
+        except SyntaxError as exc:
+            raise ValueError(f"Invalid test import: {statement!r}") from exc
+
+        if len(parsed.body) != 1:
+            raise ValueError(f"Expected one import statement: {statement!r}")
+
+        node = parsed.body[0]
+        if isinstance(node, ast.Import):
+            allowed.extend(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            allowed.append(node.module)
+        else:
+            raise ValueError(f"Expected an absolute import statement: {statement!r}")
+
+    return list(dict.fromkeys(allowed))
 
 
 def _load_question(task_file: str) -> str:

@@ -1,5 +1,3 @@
-from typing import Any
-
 from common.api.openai_api import ChatApi
 from common.config import (
     SYSTEM_PROMPT_SWE,
@@ -14,11 +12,8 @@ class ChatApiSwe(ChatApi):
     MAX_INPUT_TOKENS = MAX_INPUT_TOKENS_SWE
     MAX_OUTPUT_TOKENS = MAX_OUTPUT_TOKENS_SWE
 
-    def _setTools(self, tools: list[dict[str, Any]]) -> None:
-        self.tools = tools
-
-    def _setQuestion(self, question: SWEBenchTaskInput) -> None:
-        super()._setQuestion()
+    def _set_question(self, question: SWEBenchTaskInput) -> None:
+        super()._set_question(question)
         self.question = question
         self.messages = [
             {"role": "system", "content": self.SYSTEM_PROMPT},
@@ -33,9 +28,9 @@ class ChatApiSwe(ChatApi):
         ]
 
     @staticmethod
-    def extractCode(message: str) -> str:
+    def extract_code(message: str) -> str:
         """SWE-bench uses native API tool calls, not sandboxed Python snippets."""
         return ""
 
-    def _getSandboxIntput(self, code: str) -> str:
+    def _get_sandbox_input(self, code: str) -> str:
         return code
