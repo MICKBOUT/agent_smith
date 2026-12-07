@@ -1,0 +1,78 @@
+warning: `VIRTUAL_ENV=/home/mboutte/Documents/git/agent_smith/.venv` does not match the project environment path `/home/mboutte/Documents/git/agent_smith/moulinette/.venv` and will be ignored; use `--active` to target the active environment instead
+warning: `VIRTUAL_ENV=/home/mboutte/Documents/git/agent_smith/moulinette/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+latest: Pulling from swebench/sweb.eval.x86_64.pydata_1776_xarray-6938
+4f4fb700ef54: Pulling fs layer
+0b3bf4f36648: Pulling fs layer
+ffab1bb5b5e9: Pulling fs layer
+a6b8b21a89f4: Pulling fs layer
+4f4fb700ef54: Already exists
+4f4fb700ef54: Pull complete
+0b3bf4f36648: Download complete
+a6b8b21a89f4: Download complete
+d712cccf6b38: Download complete
+ffab1bb5b5e9: Download complete
+ffab1bb5b5e9: Pull complete
+0b3bf4f36648: Pull complete
+a6b8b21a89f4: Pull complete
+Digest: sha256:478bec70c00955b969d68ce630cee233560c0d43ac4f01784f05b38105f654dd
+Status: Downloaded newer image for swebench/sweb.eval.x86_64.pydata_1776_xarray-6938:latest
+docker.io/swebench/sweb.eval.x86_64.pydata_1776_xarray-6938:latest
+
+
+╭──────────────────────────────────────────────────────────────────────────────╮
+│                                                                              │
+│                                                                              │
+│                         ▄▀▀ ▄▀█ █▀▀ ▀█▀ █▀▄▀█ █▀▀ █▀█                        │
+│                         █▀  █▀█ ▄▄█  █  █ ▀ █ █▄▄ █▀▀                        │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                FastMCP 4.1.8                                 │
+│                            https://gofastmcp.com                             │
+│                                                                              │
+│                  🖥  Server:      SWE tools, 4.1.8                            │
+│                  🚀 Deploy free: https://horizon.prefect.io                  │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭──────────────────────────────────────────────────────────────────────────────╮
+│                          🎉 Update available: 4.2.7                          │
+│                      Run: pip install --upgrade fastmcp                      │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+
+[12/07/26 15:30:31] INFO     Starting MCP server 'SWE tools'    transport.py:241
+                             with transport 'stdio'                             
+[12/07/26 15:31:12] Error calling tool 'search_code'                            
+                    ╭─────────── Traceback (most recent call last) ────────────╮
+                    │ /home/mboutte/Documents/git/agent_smith/student/.venv/li │
+                    │ b/python3.10/site-packages/fastmcp/server/server.py:1510 │
+                    │  in call_tool                                            │
+                    │                                                          │
+                    │ /home/mboutte/Documents/git/agent_smith/student/.venv/li │
+                    │ b/python3.10/site-packages/fastmcp/tools/base.py:452 in  │
+                    │ _run                                                     │
+                    │                                                          │
+                    │                 ... 16 frames hidden ...                 │
+                    │                                                          │
+                    │ /usr/lib/python3.10/sre_parse.py:444 in _parse_sub       │
+                    │                                                          │
+                    │    441 │   sourcematch = source.match                    │
+                    │    442 │   start = source.tell()                         │
+                    │    443 │   while True:                                   │
+                    │ ❱  444 │   │   itemsappend(_parse(source, state, verbose │
+                    │    445 │   │   │   │   │   │      not nested and not ite │
+                    │    446 │   │   if not sourcematch("|"):                  │
+                    │    447 │   │   │   break                                 │
+                    │                                                          │
+                    │ /usr/lib/python3.10/sre_parse.py:843 in _parse           │
+                    │                                                          │
+                    │    840 │   │   │   │   │   │      not (del_flags & SRE_F │
+                    │    841 │   │   │   p = _parse_sub(source, state, sub_ver │
+                    │    842 │   │   │   if not source.match(")"):             │
+                    │ ❱  843 │   │   │   │   raise source.error("missing ), un │
+                    │    844 │   │   │   │   │   │   │   │      source.tell()  │
+                    │    845 │   │   │   if group is not None:                 │
+                    │    846 │   │   │   │   state.closegroup(group, p)        │
+                    ╰──────────────────────────────────────────────────────────╯
+                    error: missing ), unterminated subpattern at position 4     
+Agent finished in 256.6s
