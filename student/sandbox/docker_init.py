@@ -10,9 +10,12 @@ from uuid import uuid4
 from common.models import SandboxError
 
 IMAGE_NAME = "agent-smith-sandbox"
+
 CONTROL_DIRECTORY = "/run/sandbox-control"
+
 CONTROL_SOCKET = f"{CONTROL_DIRECTORY}/sandbox.sock"
 FINAL_ANSWER_SOCKET = f"{CONTROL_DIRECTORY}/final-answer.sock"
+MCP_SOCKET = "/run/sandbox-control/mcp.sock"
 
 
 class Container:
@@ -84,7 +87,10 @@ class Container:
             ]
             command.extend(directory_mounts)
             command.extend(
-                [IMAGE_NAME, "python", "worker.py", *args, FINAL_ANSWER_SOCKET]
+                [
+                    IMAGE_NAME, "python", "worker.py", *args,
+                    FINAL_ANSWER_SOCKET, str(max_memory),
+                ]
             )
             try:
                 result = subprocess.run(
@@ -110,7 +116,7 @@ class Container:
 
         return result
 
-    def run_interactive(
+    def run_repl(
         self,
         args: list[str],
         control_directory: Path,
@@ -159,7 +165,10 @@ class Container:
 
         command.extend(directory_mounts)
         command.extend(
-            [IMAGE_NAME, "python", "-B", "-u", "worker.py", *args]
+            [
+                IMAGE_NAME, "python", "-B", "-u", "worker.py", *args,
+                str(memory_mb),
+            ]
         )
 
         if self.kwargs.get("quiet") is not True:

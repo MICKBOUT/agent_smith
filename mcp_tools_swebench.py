@@ -2,6 +2,7 @@ from pathlib import Path
 from fastmcp import FastMCP
 from itertools import islice
 
+import json
 import fnmatch
 import re
 import subprocess
@@ -95,7 +96,7 @@ def read_file(filepath: str, start_line: int, end_line: int) -> str | None:
             lines = list(islice(f, start_line-1, end_line))
             result = ""
             for i, line in enumerate(lines, start=start_line):
-                result += f"{i:>6}\t{line}"
+                result += f"{i}: {line}"
 
             return result
     except OSError:
@@ -103,7 +104,7 @@ def read_file(filepath: str, start_line: int, end_line: int) -> str | None:
 
 
 @mcp.tool
-def edit_file(filepath: str, old_str: str, new_str: str) -> None:
+def edit_file(filepath: str, old_str: str, new_str: str) -> str:
     """
     This function replace a string by another string in a file.
 
@@ -131,10 +132,11 @@ def edit_file(filepath: str, old_str: str, new_str: str) -> None:
 
     new_content = content.replace(old_str, new_str, 1)
     path_file.write_text(new_content, encoding="utf-8")
+    return f"Updated {filepath}."
 
 
 @mcp.tool
-def list_files(directory_str: str, pattern: str) -> str | None:
+def list_files(directory: str, pattern: str) -> str | None:
     """
     This functions take a target directory and return all the files in,
     according to the glob pattern.
@@ -147,7 +149,7 @@ def list_files(directory_str: str, pattern: str) -> str | None:
         str: all the files | Error message
     """
     try:
-        directory = validate_mcp_paths(directory_str, file=False)
+        directory = validate_mcp_paths(directory, file=False)
     except (FileNotFoundError, NotADirectoryError, ValueError) as exc:
         return (
             f"Error: {exc} The requested directory must exist inside the "
@@ -159,7 +161,7 @@ def list_files(directory_str: str, pattern: str) -> str | None:
     resolved = [str((directory / file).resolve()) for file in files]
 
     if not resolved:
-        return f"No files matched pattern {pattern!r} in {directory_str}."
+        return f"No files matched pattern {pattern!r} in {directory}."
     return "\n".join(resolved)
 
 
@@ -214,7 +216,7 @@ def find_references(name: str, filepath: str, line: int) -> str:
 
 
 @mcp.tool
-def run_command(command: str, workdir_str: str) -> tuple[str, str, int]:
+def run_command(command: str, workdir: str) -> tuple[str, str, int]:
     """
     Execute a shell command in the specified working directory.
     Returns the command stdout, stderr, and exit code.
@@ -226,7 +228,7 @@ def run_command(command: str, workdir_str: str) -> tuple[str, str, int]:
     Returns:
         str: stdout + stderr + exit code.
     """
-    workdir = validate_mcp_paths(workdir_str, file=False)
+    workdir = validate_mcp_paths(workdir, file=False)
     image = os.environ.get("SWEBENCH_IMAGE")
     container_id = os.environ.get("SWEBENCH_CONTAINER_ID")
     relative_workdir = workdir.relative_to(WORKDIR)
@@ -270,6 +272,22 @@ def run_command(command: str, workdir_str: str) -> tuple[str, str, int]:
         str(result.stderr) if result.stderr else "",
         result.returncode
     )
+
+
+@mcp.tool
+def run_tests() -> str:
+    """Run the SWE-bench evaluation script configured for this task."""
+    eval_script = os.environ.get("SWEBENCH_EVAL_SCRIPT")
+    if not eval_script:
+        raise RuntimeError("No SWE-bench evaluation script is configured.")
+
+    stdout, stderr, returncode = run_command(eval_script, str(WORKDIR))
+    return json.dumps({
+        "success": returncode == 0,
+        "stdout": stdout,
+        "stderr": stderr,
+        "returncode": returncode,
+    })
 
 
 @mcp.tool

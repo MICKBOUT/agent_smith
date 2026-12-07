@@ -1,5 +1,5 @@
 """
-
+#  todo man exposed in the sandbox.
 """
 
 import sys
@@ -14,14 +14,43 @@ import argparse
 import tempfile
 import uuid
 import signal
+import asyncio
+import os
 
+import shlex
 from pathlib import Path
 from urllib.parse import urlparse
 
 from common.models import SandboxError, SandboxConfig
 
-from .docker_init import Container, CONTROL_SOCKET, FINAL_ANSWER_SOCKET
+from .docker_init import Container, CONTROL_SOCKET, FINAL_ANSWER_SOCKET, MCP_SOCKET
 from .sandbox_loader import load_python_file, load_json_template
+
+from fastmcp import Client
+from fastmcp.client.transports import StdioTransport
+
+
+class Mode:
+    def __init__(self, mode: str, value: str):
+        self.mode: str = mode.upper()
+        if self.mode == "STDIO":
+            self.value = shlex.split(value)
+            if self.value[0] not in ["python", "python3"]:
+                raise ValueError(
+                    "command must use a valid python interpreter."
+                )
+
+            transport_args = {
+                "command": sys.executable,
+                "args": self.value[1:],
+            }
+            testbed_path = os.environ.get("TESTBED_PATH")
+            if testbed_path:
+                transport_args["env"] = os.environ.copy()
+            self.transport = StdioTransport(**transport_args)
+        else:
+            self.value: list[str] = [value]
+            self.transport = value
 
 
 class Sandbox:
@@ -32,14 +61,11 @@ class Sandbox:
     BOX = "\001\033[1;38;2;80;150;255m\002"
     NAME = f"{SAND}sand{BOX}box{RESET}> "
 
-    # LOGO = (
-    #     "░█████████                 ░████  ░██████    ░████     ░████     ░████   ", "░██     ░██               ░██    ░██   ░██  ░██ ░██   ░██ ░██   ░██ ░██  ", "░██     ░██  ░██████   ░████████       ░██ ░██ ░████ ░██ ░████ ░██ ░████ ", "░█████████        ░██     ░██      ░█████  ░██░██░██ ░██░██░██ ░██░██░██ ", "░██          ░███████     ░██          ░██ ░████ ░██ ░████ ░██ ░████ ░██ ", "░██         ░██   ░██     ░██    ░██   ░██  ░██ ░██   ░██ ░██   ░██ ░██  ", "░██          ░█████░██    ░██     ░██████    ░████     ░████     ░████   ",
-    # )
+    LOGO = "logo"  # todo: choose an ascii logo.
 
-    # LOGO = "\n".join(LOGO)
-    # print(LOGO)
+    LOGO = "\n".join(LOGO)
 
-    def __init__(self, config: SandboxConfig, **kwargs) -> None:
+    def __init__(self, config: SandboxConfig, mode: Mode | None = None, **kwargs) -> None:
         """
         init the config and init the container.
 
@@ -50,8 +76,16 @@ class Sandbox:
         if self.quiet not in [True, False]:
             self.quiet = False
 
-        # if not self.quiet:
-        #     print(self.LOGO, file=sys.stderr)
+        self.mode = mode
+        self.tools = []
+
+        if not self.quiet:
+            print(self.LOGO, file=sys.stderr)
+            if self.mode is not None:
+                print(f"Running sandbox with {mode.mode} mode.")
+            else:
+                print("Running native sandbox mode.")
+
         self.config = config
         self.timeout = config.max_execution_time_seconds
         self.authorized_imports = config.authorized_imports
@@ -60,7 +94,18 @@ class Sandbox:
 
         self.container = Container(quiet=self.quiet)
 
-    def repl(self) -> None:
+    async def setup_tools(self, client: Client | None) -> None:
+        """Discover the connected server's tools for the REPL namespace."""
+        self.tools = await client.list_tools() if client is not None else []
+
+    def print_tools(self):
+        if self.tools is None:
+            print("None")
+            return None
+        for tool in self.tools:
+            print(tool.name)
+
+    async def repl(self, mcp_client: Client | None = None) -> None:
         """
         launch an interactive sandboxed REPL.
         """
@@ -70,18 +115,28 @@ class Sandbox:
         control_directory = Path(temporary_directory.name)
         control_directory.chmod(0o711)
 
-        socket_path = control_directory / Path(CONTROL_SOCKET).name
-        listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        listener.bind(str(socket_path))
-        socket_path.chmod(0o666)
-        listener.listen(1)
-        listener.settimeout(0.2)  # its for recv and accept ops
+        mcp_socket_path = control_directory / Path(MCP_SOCKET).name
+        mcp_listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        mcp_listener.bind(str(mcp_socket_path))
+        mcp_socket_path.chmod(0o666)
+        mcp_listener.listen(1)
+        mcp_listener.settimeout(0.2)
+
+        control_socket_path = control_directory / Path(CONTROL_SOCKET).name
+        control_listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        control_listener.bind(str(control_socket_path))
+        control_socket_path.chmod(0o666)
+        control_listener.listen(1)
+        control_listener.settimeout(0.2)  # its for recv and accept ops
 
         final_answer_path = control_directory / Path(FINAL_ANSWER_SOCKET).name
         final_answer_listener = None
 
         worker = None
         control = None
+        mcp_conn = None
+        mcp_reader = None
+
         container_name = f"agent-smith-repl-{uuid.uuid4().hex[:12]}"
         handled_signals = (signal.SIGHUP, signal.SIGTERM)
         previous_handlers = {
@@ -101,17 +156,17 @@ class Sandbox:
             final_answer_path.chmod(0o666)
             final_answer_listener.setblocking(False)
 
-            worker, container_name = self.container.run_interactive(
+            worker, container_name = self.container.run_repl(
                 [" ".join(self.authorized_imports), FINAL_ANSWER_SOCKET],
                 control_directory,
                 self.config.max_memory_mb,
                 self.config.allowed_directories,
             )
 
-            startup_deadline = time.monotonic() + 10
+            startup_deadline = time.monotonic() + 30
             while control is None:
                 try:
-                    control, _ = listener.accept()
+                    control, _ = control_listener.accept()
                 except socket.timeout:
                     if worker.poll() is not None:
                         raise RuntimeError(
@@ -123,6 +178,54 @@ class Sandbox:
                             "The Docker worker did not connect to its "
                             "Unix control socket."
                         )
+
+            while mcp_conn is None:
+                try:
+                    mcp_conn, _ = mcp_listener.accept()
+                except socket.timeout:
+                    if worker.poll() is not None:
+                        raise RuntimeError(
+                            "The Docker worker stopped before connecting to MCP socket."
+                        )
+                    if time.monotonic() >= startup_deadline:
+                        raise TimeoutError(
+                            "The Docker worker did not connect to its MCP socket."
+                        )
+
+            mcp_reader = mcp_conn.makefile("r", encoding="utf-8")
+            tools_payload = {
+                "tools": [
+                    {
+                        "name": tool.name,
+                        "description": tool.description or "",
+                        "inputSchema": tool.input_schema,
+                    }
+                    for tool in self.tools
+                ]
+            }
+            mcp_conn.sendall((json.dumps(tools_payload) + "\n").encode("utf-8"))
+
+            if not sys.stdin.isatty():
+                # The exam feeds complete Python files through stdin. Keep their
+                # blank lines inside compound statements instead of treating
+                # them as interactive block terminators.
+                code = sys.stdin.read()
+                if code.strip():
+                    message = {"code": code, "symbol": "exec"}
+                    control.sendall(
+                        (json.dumps(message) + "\n").encode("utf-8")
+                    )
+                    await self._wait_return_code(
+                        control, mcp_conn, mcp_reader, worker, container_name,
+                        mcp_client
+                    )
+                    try:
+                        answer = final_answer_listener.recv(200_000).decode("utf-8")
+                    except (BlockingIOError, UnicodeDecodeError):
+                        answer = None
+                    if answer is not None:
+                        print(f"final_answer: {answer}")
+                return
 
             while True:
                 if worker.poll() is not None:
@@ -156,8 +259,14 @@ class Sandbox:
                 code = "\n".join(lines) + "\n"
                 # JSON framing keeps blank lines inside the source from being
                 # mistaken for the end of a message by the worker.
-                control.sendall((json.dumps(code) + "\n").encode("utf-8"))
-                self._wait_return_code(control, worker, container_name)
+                message = {"code": code, "symbol": "single"}
+                control.sendall(
+                    (json.dumps(message) + "\n").encode("utf-8")
+                )
+                await self._wait_return_code(
+                    control, mcp_conn, mcp_reader, worker, container_name,
+                    mcp_client
+                )
                 try:
                     answer = final_answer_listener.recv(200_000).decode("utf-8")
                 except (BlockingIOError, UnicodeDecodeError):
@@ -173,20 +282,27 @@ class Sandbox:
         finally:
             if control is not None:
                 control.close()
+            if mcp_reader is not None:
+                mcp_reader.close()
+            if mcp_conn is not None:
+                mcp_conn.close()
             if final_answer_listener is not None:
                 final_answer_listener.close()
-            listener.close()
+            control_listener.close()
             if worker is not None:
                 self.container.stop_interactive(worker, container_name)
             temporary_directory.cleanup()
             for signum, handler in previous_handlers.items():
                 signal.signal(signum, handler)
 
-    def _wait_return_code(
+    async def _wait_return_code(
         self,
         control: socket.socket,
+        mcp_conn: socket.socket,
+        mcp_reader,
         worker: subprocess.Popen[bytes],
         container_name: str,
+        mcp_client: Client | None,
     ) -> int:
         """
         Wait for the worker's one-byte status for the submitted code block.
@@ -206,10 +322,20 @@ class Sandbox:
         """
         runtime = time.monotonic()
         while True:
-            readable, _, _ = select.select(
-                [control], [], [], 0.1)
+            readable, _, _ = select.select([control, mcp_conn], [], [], 0.1)
 
-            if not readable:
+            if mcp_conn in readable:
+                request_line = mcp_reader.readline()
+                if not request_line:
+                    raise RuntimeError("Sandbox worker closed its MCP socket.")
+                request = json.loads(request_line)
+                response = await self._call_mcp_tool(mcp_client, request)
+                mcp_conn.sendall(
+                    (json.dumps(response, default=str) + "\n").encode("utf-8")
+                )
+                continue
+
+            if control not in readable:
                 if time.monotonic() - runtime > self.timeout:
                     self.container.stop_interactive(
                         worker,
@@ -231,6 +357,36 @@ class Sandbox:
             elif status == b"":
                 raise RuntimeError("Sandbox worker closed the control socket.")
             raise RuntimeError(f"Unknown worker status: {status!r}")
+
+    @staticmethod
+    async def _call_mcp_tool(client: Client | None, request: dict) -> dict:
+        """Call one MCP tool and return a small JSON-safe response to the worker."""
+        request_id = request.get("id")
+        try:
+            if client is None:
+                raise RuntimeError("No MCP server is connected.")
+            result = await client.call_tool(
+                request["tool"], request.get("arguments", {})
+            )
+            if getattr(result, "is_error", False):
+                raise RuntimeError(str(result))
+            value = getattr(result, "data", None)
+            if value is None:
+                value = getattr(result, "structuredContent", None)
+            if value is None:
+                blocks = getattr(result, "content", []) or []
+                texts = [
+                    block.text for block in blocks
+                    if isinstance(getattr(block, "text", None), str)
+                ]
+                value = "\n".join(texts)
+            return {"id": request_id, "ok": True, "result": value}
+        except Exception as exc:
+            return {
+                "id": request_id,
+                "ok": False,
+                "error": f"{type(exc).__name__}: {exc}",
+            }
 
     def execute(self, code: str) -> subprocess.CalledProcessError | subprocess.CompletedProcess:
         """
@@ -262,7 +418,7 @@ class Sandbox:
 
         return result
 
-
+#  todo change docs and type hints
 def parse_args() -> tuple[SandboxConfig, str | None] | None:
     """
     parser with argparse to load a config template file.
@@ -272,6 +428,7 @@ def parse_args() -> tuple[SandboxConfig, str | None] | None:
         with the python code to be executed.
         None: if any error has occured.
     """
+    mode = None
     parser = argparse.ArgumentParser(
         description="CLI tool for sandbox"
     )
@@ -311,8 +468,11 @@ def parse_args() -> tuple[SandboxConfig, str | None] | None:
     if args.mcp_server is not None and args.mcp_stdio is not None:
         raise SandboxError("You can't use stdio + http mode for MCP!")
 
-    if args.mcp_server is not None and not bool(urlparse(args.mcp_server).netloc):
-        raise ValueError(f"{args.mcp_server} is not valid for mcp server!")
+    if args.mcp_server is not None:
+        if not bool(urlparse(args.mcp_server).netloc):
+            raise ValueError(f"{args.mcp_server} is not valid for mcp server!")
+        else:
+            mode = Mode("SERVER", args.mcp_server)
 
     if args.mcp_stdio is not None:
         try:
@@ -320,7 +480,7 @@ def parse_args() -> tuple[SandboxConfig, str | None] | None:
         except Exception:
             raise ValueError(f"{filename} is not a valid file!")
         else:
-            args.mcp_stdio = filename
+            mode = Mode("STDIO", args.mcp_stdio)
 
     if args.execute is not None:
         code = load_python_file(args.execute)
@@ -336,29 +496,43 @@ def parse_args() -> tuple[SandboxConfig, str | None] | None:
             print("Running sandbox's REPL with default config.")
 
     if model is not None:
-        return model, code
+        return model, code, mode
 
     if args.template:
         print("Fallback with default config")
 
-    return SandboxConfig(), code
+    return SandboxConfig(), code, mode
 
 
-def main() -> None:
+async def async_main() -> None:
     """Main function for uv run sandbox command."""
-    args = parse_args()
+    try:
+        args = parse_args()
+    except (ValueError, SandboxError) as err:
+        print(err)
+        return
+
     if args is None:
         return
 
-    config, code = args
-    sandbox = Sandbox(config)
-
+    config, code, mode = args
+    sandbox = Sandbox(config, mode)
     if code is None:
         try:
-            sandbox.repl()
+            if mode is None:
+                await sandbox.setup_tools(None)
+                sandbox.print_tools()
+                await sandbox.repl()
+            else:
+                async with Client(mode.transport) as mcp_client:
+                    await sandbox.setup_tools(mcp_client)
+                    sandbox.print_tools()
+                    await sandbox.repl(mcp_client)
         except Exception as e:
             print(e)
     else:
+        await sandbox.setup_tools(None)
+        sandbox.print_tools()
         try:
             result = sandbox.execute(code)
         except SandboxError as e:
@@ -372,5 +546,8 @@ def main() -> None:
             print(f"Code executed with exit code {result.returncode}.")
 
 
-if __name__ == "__main__":
-    main()
+def main():
+    try:
+        asyncio.run(async_main())
+    except OSError as err:
+        print(err)

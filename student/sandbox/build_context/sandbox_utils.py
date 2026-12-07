@@ -7,7 +7,7 @@ NameSpace = dict[str, Builtins]
 FINAL_ANSWER_MAX_BYTES = 200_000
 
 
-class SandboxError(Exception):
+class SandboxError(ImportError):
     """Exception for sandbox-related errors."""
     RED, BOLD, RESET = "\033[31m", "\033[1m", "\033[0m"
 
@@ -75,6 +75,7 @@ def create_safe_import(authorized_imports: list[str]) -> Callable:
 def get_new_namespace(
     authorized_imports: list[str],
     final_answer_socket: str | None = None,
+    exit_after_final_answer: bool = True,
 ) -> NameSpace:
     """
     Build a restricted namespace.
@@ -82,6 +83,7 @@ def get_new_namespace(
     Args:
         authorized_imports: list of allowed python modules.
         final_answer_socket: AF UNIX socket for final answer submit.
+        exit_after_final_answer: stop execution after submitting the answer.
 
     Returns:
         NameSpace: The new namespace.
@@ -105,10 +107,15 @@ def get_new_namespace(
         with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sender:
             sender.connect(final_answer_socket)
             sender.send(payload)
-        raise SystemExit(0)
+        if exit_after_final_answer:
+            raise SystemExit(0)
+        return None
 
     builtins["final_answer"] = submit_final_answer
-    without_import: NameSpace = {"__builtins__": builtins}
+    without_import: NameSpace = {
+        "__builtins__": builtins,
+        "final_answer": submit_final_answer,
+    }
 
     without_import["__builtins__"].update(
         {"__import__": create_safe_import(authorized_imports)}
@@ -133,6 +140,7 @@ class SafeBuiltins:
         "complex": complex,
         "str": str,
         "bytes": bytes,
+        "bytearray": bytearray,
         "list": list,
         "tuple": tuple,
         "dict": dict,
@@ -160,9 +168,12 @@ class SafeBuiltins:
         "all": all,
         "any": any,
         "isinstance": isinstance,
+        "type": type,
 
         # exceptions
         "Exception": Exception,
+        "ImportError": ImportError,
+        "MemoryError": MemoryError,
         "ValueError": ValueError,
         "TypeError": TypeError,
         "ZeroDivisionError": ZeroDivisionError,

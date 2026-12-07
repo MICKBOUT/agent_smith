@@ -322,7 +322,7 @@ class GenerateMbpp(Generate[MBPPTaskInput, ChatApiMbpp]):
     MAX_ITERATION = MAX_ITERATION_MBPP
     GENERATION_TIMEOUT = GENERATION_TIMEOUT_MBPP
     SYSTEM_PROMPT = SYSTEM_PROMPT_MBPP
-    BENCHMARK = "MBPP"
+    BENCHMARK = "MBPP"  # "mbbp"
     ITERATION_LIMIT_ERROR = "Maximum MBPP iterations reached without submitting a solution"
 
     def __init__(self, question: MBPPTaskInput):

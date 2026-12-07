@@ -11,11 +11,15 @@ mcp = FastMCP("MBPP tools")
 sandbox: Sandbox | None = None
 
 
-# To-do: Warning, the subject ask for 2 agrs but test_imports is added, else the mbpp can run test that arn't imported
 @mcp.tool
-def run_tests(code: str, test_list: list[str], test_imports: list[str]) -> str:
+def run_tests(
+    code: str,
+    test_list: list[str],
+    test_imports: list[str] | None = None,
+) -> str:
     """Run a candidate solution against MBPP assertion tests."""
     program = "\n".join([code, *test_list])
+    test_imports = test_imports or []
 
     global sandbox
     if sandbox is None or sandbox.authorized_imports != sanitizeImport(test_imports):
