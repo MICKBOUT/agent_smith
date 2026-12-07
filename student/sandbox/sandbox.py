@@ -61,7 +61,14 @@ class Sandbox:
     BOX = "\001\033[1;38;2;80;150;255m\002"
     NAME = f"{SAND}sand{BOX}box{RESET}> "
 
-    LOGO = "logo"  # todo: choose an ascii logo.
+    LOGO = (
+        "                         ____              ",
+        "   _________ _____  ____/ / /_  ____  _  __",
+        "  / ___/ __ `/ __ \/ __  / __ \/ __ \| |/_/",
+        " (__  ) /_/ / / / / /_/ / /_/ / /_/ />  <  ",
+        "/____/\__,_/_/ /_/\__,_/_.___/\____/_/|_|  ",
+        "                                           "
+    ) # todo: choose an ascii logo.
 
     LOGO = "\n".join(LOGO)
 
