@@ -1,0 +1,39 @@
+l
+o
+g
+o
+
+
+╭──────────────────────────────────────────────────────────────────────────────╮
+│                                                                              │
+│                                                                              │
+│                         ▄▀▀ ▄▀█ █▀▀ ▀█▀ █▀▄▀█ █▀▀ █▀█                        │
+│                         █▀  █▀█ ▄▄█  █  █ ▀ █ █▄▄ █▀▀                        │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                FastMCP 4.2.6                                 │
+│                            https://gofastmcp.com                             │
+│                                                                              │
+│                  🖥  Server:      MBPP tools, 4.2.6                           │
+│                  🚀 Deploy free: https://horizon.prefect.io                  │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭──────────────────────────────────────────────────────────────────────────────╮
+│                          🎉 Update available: 4.2.7                          │
+│                      Run: pip install --upgrade fastmcp                      │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+
+[12/07/26 13:00:58] INFO     Starting MCP server 'MBPP tools'   transport.py:241
+                             with transport 'stdio'                             
+[34mBuilding sandbox image...[0m
+[12/07/26 13:01:00] WARNING  Invalid arguments for tool           server.py:1718
+                             'run_tests': {'error_count': 1,                    
+                             'error_types': ['missing_argument']}               
+Exception: ToolError: 1 validation error for call[run_tests]
+test_imports
+  Missing required argument [type=missing_argument, input_value={'code': '\ndef add(a, b)...ssert add(-1, 1) == 0']}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing_argument
+NameError: name 'result' is not defined
+NameError: name 'result' is not defined

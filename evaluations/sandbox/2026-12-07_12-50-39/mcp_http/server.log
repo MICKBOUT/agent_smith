@@ -1,0 +1,239 @@
+warning: `VIRTUAL_ENV=/home/pdauga/python/agent_smith/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+INFO:     Started server process [83306]
+INFO:     Waiting for application startup.
+[12/07/26 12:51:15] INFO     StreamableHTTP       streamable_http_manager.py:116
+                             session manager                                    
+                             started                                            
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://localhost:18080 (Press CTRL+C to quit)
+[12/07/26 12:54:25] INFO     Created new          streamable_http_manager.py:240
+                             transport with                                     
+                             session ID:                                        
+                             0eafedbe3fa943f797ab                               
+                             c33cf6540a6b                                       
+INFO:     127.0.0.1:36864 - "POST /mcp HTTP/1.1" 400 Bad Request
+                    INFO     Created new          streamable_http_manager.py:240
+                             transport with                                     
+                             session ID:                                        
+                             6eb4c479248c4c5992d1                               
+                             cb1041e08402                                       
+INFO:     127.0.0.1:36864 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36876 - "GET /mcp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36868 - "POST /mcp HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:36878 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Processing request of type            server.py:720
+                             ListToolsRequest                                   
+[12/07/26 12:54:27] INFO     Terminating session:         streamable_http.py:779
+                             6eb4c479248c4c5992d1cb1041e0                       
+                             8402                                               
+INFO:     127.0.0.1:36880 - "DELETE /mcp HTTP/1.1" 200 OK
+[12/07/26 12:57:57] INFO     Created new          streamable_http_manager.py:240
+                             transport with                                     
+                             session ID:                                        
+                             ac093721a0e44987bd62                               
+                             f5409d7d1001                                       
+INFO:     127.0.0.1:37704 - "POST /mcp HTTP/1.1" 400 Bad Request
+                    INFO     Created new          streamable_http_manager.py:240
+                             transport with                                     
+                             session ID:                                        
+                             ba59ccfcd61b416a9ad2                               
+                             1b912d6626f4                                       
+INFO:     127.0.0.1:37704 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37712 - "POST /mcp HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:37720 - "GET /mcp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37728 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Processing request of type            server.py:720
+                             ListToolsRequest                                   
+[12/07/26 12:57:59] INFO     Terminating session:         streamable_http.py:779
+                             ba59ccfcd61b416a9ad21b912d66                       
+                             26f4                                               
+INFO:     127.0.0.1:37738 - "DELETE /mcp HTTP/1.1" 200 OK
+[12/07/26 13:01:16] INFO     Created new          streamable_http_manager.py:240
+                             transport with                                     
+                             session ID:                                        
+                             0051e4766fd344b88edd                               
+                             6ae34577324f                                       
+INFO:     127.0.0.1:49834 - "POST /mcp HTTP/1.1" 400 Bad Request
+                    INFO     Created new          streamable_http_manager.py:240
+                             transport with                                     
+                             session ID:                                        
+                             b57006d94dbc4f5b9625                               
+                             416f948d55be                                       
+INFO:     127.0.0.1:49834 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49844 - "GET /mcp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49854 - "POST /mcp HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:49858 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Processing request of type            server.py:720
+                             ListToolsRequest                                   
+[12/07/26 13:01:18] INFO     Terminating session:         streamable_http.py:779
+                             b57006d94dbc4f5b9625416f948d                       
+                             55be                                               
+INFO:     127.0.0.1:49860 - "DELETE /mcp HTTP/1.1" 200 OK
+[12/07/26 13:29:59] INFO     Created new          streamable_http_manager.py:240
+                             transport with                                     
+                             session ID:                                        
+                             3a60bc27014c4fc0be97                               
+                             28264cd3e4d7                                       
+INFO:     127.0.0.1:36206 - "POST /mcp HTTP/1.1" 400 Bad Request
+                    INFO     Created new          streamable_http_manager.py:240
+                             transport with                                     
+                             session ID:                                        
+                             88dac1f8197b4c6694b2                               
+                             aca2254ee9f6                                       
+INFO:     127.0.0.1:36206 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36218 - "GET /mcp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36232 - "POST /mcp HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:36244 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Processing request of type            server.py:720
+                             ListToolsRequest                                   
+INFO:     127.0.0.1:36252 - "POST /mcp HTTP/1.1" 200 OK
+[12/07/26 13:30:00] INFO     Processing request of type            server.py:720
+                             CallToolRequest                                    
+[12/07/26 13:30:01] INFO     Terminating session:         streamable_http.py:779
+                             88dac1f8197b4c6694b2aca2254e                       
+                             e9f6                                               
+INFO:     127.0.0.1:36262 - "DELETE /mcp HTTP/1.1" 200 OK
+[12/07/26 13:32:49] INFO     Created new          streamable_http_manager.py:240
+                             transport with                                     
+                             session ID:                                        
+                             94ee57c4cc934028a62c                               
+                             1561e52a09a1                                       
+INFO:     127.0.0.1:55920 - "POST /mcp HTTP/1.1" 400 Bad Request
+                    INFO     Created new          streamable_http_manager.py:240
+                             transport with                                     
+                             session ID:                                        
+                             a5deb280e32f4919b02b                               
+                             bdfa7e52a7d1                                       
+INFO:     127.0.0.1:55920 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55948 - "GET /mcp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55934 - "POST /mcp HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:55962 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Processing request of type            server.py:720
+                             ListToolsRequest                                   
+INFO:     127.0.0.1:55974 - "POST /mcp HTTP/1.1" 200 OK
+[12/07/26 13:32:50] INFO     Processing request of type            server.py:720
+                             CallToolRequest                                    
+[12/07/26 13:32:51] INFO     Terminating session:         streamable_http.py:779
+                             a5deb280e32f4919b02bbdfa7e52                       
+                             a7d1                                               
+INFO:     127.0.0.1:55980 - "DELETE /mcp HTTP/1.1" 200 OK
+[12/07/26 13:34:09] INFO     Created new          streamable_http_manager.py:240
+                             transport with                                     
+                             session ID:                                        
+                             0bd306f59a8d422aab0d                               
+                             6c6ae47a5989                                       
+INFO:     127.0.0.1:53390 - "POST /mcp HTTP/1.1" 400 Bad Request
+                    INFO     Created new          streamable_http_manager.py:240
+                             transport with                                     
+                             session ID:                                        
+                             e518c09d4c894faaab1f                               
+                             287939f2cc1b                                       
+INFO:     127.0.0.1:53390 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53400 - "GET /mcp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53412 - "POST /mcp HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:53416 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Processing request of type            server.py:720
+                             ListToolsRequest                                   
+INFO:     127.0.0.1:53420 - "POST /mcp HTTP/1.1" 200 OK
+[12/07/26 13:34:10] INFO     Processing request of type            server.py:720
+                             CallToolRequest                                    
+[12/07/26 13:34:11] INFO     Terminating session:         streamable_http.py:779
+                             e518c09d4c894faaab1f287939f2                       
+                             cc1b                                               
+INFO:     127.0.0.1:53436 - "DELETE /mcp HTTP/1.1" 200 OK
+[12/07/26 13:38:26] INFO     Created new          streamable_http_manager.py:240
+                             transport with                                     
+                             session ID:                                        
+                             1464b99334df46609d73                               
+                             8c07cc9097b6                                       
+INFO:     127.0.0.1:48170 - "POST /mcp HTTP/1.1" 400 Bad Request
+                    INFO     Created new          streamable_http_manager.py:240
+                             transport with                                     
+                             session ID:                                        
+                             28fbd2b8269646bab78c                               
+                             b44bf709cebc                                       
+INFO:     127.0.0.1:48170 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48172 - "GET /mcp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48176 - "POST /mcp HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:48180 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Processing request of type            server.py:720
+                             ListToolsRequest                                   
+INFO:     127.0.0.1:48192 - "POST /mcp HTTP/1.1" 200 OK
+[12/07/26 13:38:27] INFO     Processing request of type            server.py:720
+                             CallToolRequest                                    
+[12/07/26 13:38:28] INFO     Terminating session:         streamable_http.py:779
+                             28fbd2b8269646bab78cb44bf709                       
+                             cebc                                               
+INFO:     127.0.0.1:48196 - "DELETE /mcp HTTP/1.1" 200 OK
+[12/07/26 14:20:19] INFO     Created new          streamable_http_manager.py:240
+                             transport with                                     
+                             session ID:                                        
+                             e8e9e1bc645d44139253                               
+                             c8834e862329                                       
+INFO:     127.0.0.1:39448 - "POST /mcp HTTP/1.1" 400 Bad Request
+                    INFO     Created new          streamable_http_manager.py:240
+                             transport with                                     
+                             session ID:                                        
+                             d7a2c5e904f4495abe77                               
+                             f2143ab3cbc7                                       
+INFO:     127.0.0.1:39448 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39452 - "POST /mcp HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:39458 - "GET /mcp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39468 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Processing request of type            server.py:720
+                             ListToolsRequest                                   
+INFO:     127.0.0.1:39470 - "POST /mcp HTTP/1.1" 200 OK
+[12/07/26 14:20:21] INFO     Processing request of type            server.py:720
+                             CallToolRequest                                    
+[12/07/26 14:20:23] INFO     Terminating session:         streamable_http.py:779
+                             d7a2c5e904f4495abe77f2143ab3                       
+                             cbc7                                               
+INFO:     127.0.0.1:39474 - "DELETE /mcp HTTP/1.1" 200 OK
+[12/07/26 14:24:49] INFO     Created new          streamable_http_manager.py:240
+                             transport with                                     
+                             session ID:                                        
+                             f44bee10acc543adb02e                               
+                             cb2a2986f4ba                                       
+INFO:     127.0.0.1:36868 - "POST /mcp HTTP/1.1" 400 Bad Request
+                    INFO     Created new          streamable_http_manager.py:240
+                             transport with                                     
+                             session ID:                                        
+                             794d22fc72a84c62846e                               
+                             d71467943766                                       
+INFO:     127.0.0.1:36868 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36882 - "POST /mcp HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:36884 - "GET /mcp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36898 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Processing request of type            server.py:720
+                             ListToolsRequest                                   
+INFO:     127.0.0.1:36900 - "POST /mcp HTTP/1.1" 200 OK
+[12/07/26 14:24:50] INFO     Processing request of type            server.py:720
+                             CallToolRequest                                    
+[12/07/26 14:24:51] INFO     Terminating session:         streamable_http.py:779
+                             794d22fc72a84c62846ed7146794                       
+                             3766                                               
+INFO:     127.0.0.1:36910 - "DELETE /mcp HTTP/1.1" 200 OK
+[12/07/26 14:39:50] INFO     Created new          streamable_http_manager.py:240
+                             transport with                                     
+                             session ID:                                        
+                             bc8a84a2522b4bd1bd31                               
+                             4de27f63aa99                                       
+INFO:     127.0.0.1:53432 - "POST /mcp HTTP/1.1" 400 Bad Request
+                    INFO     Created new          streamable_http_manager.py:240
+                             transport with                                     
+                             session ID:                                        
+                             143300f413cb44a6afa3                               
+                             470ed9e2c9a1                                       
+INFO:     127.0.0.1:53432 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53436 - "GET /mcp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53448 - "POST /mcp HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:53458 - "POST /mcp HTTP/1.1" 200 OK
+[12/07/26 14:39:51] INFO     Processing request of type            server.py:720
+                             ListToolsRequest                                   
+INFO:     127.0.0.1:53466 - "POST /mcp HTTP/1.1" 200 OK
+[12/07/26 14:39:52] INFO     Processing request of type            server.py:720
+                             CallToolRequest                                    
+[12/07/26 14:39:53] INFO     Terminating session:         streamable_http.py:779
+                             143300f413cb44a6afa3470ed9e2                       
+                             c9a1                                               
+INFO:     127.0.0.1:53482 - "DELETE /mcp HTTP/1.1" 200 OK

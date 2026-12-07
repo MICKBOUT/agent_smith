@@ -301,7 +301,6 @@ def run_tests() -> tuple[str, str, int]:
         workdir=str(WORKDIR),
     )
 
-
 @mcp.tool
 def get_patch() -> str:
     """

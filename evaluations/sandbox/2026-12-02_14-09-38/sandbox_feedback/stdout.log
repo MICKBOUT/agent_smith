@@ -1,0 +1,10 @@
+sha256:1e369950b89a773238163b85aa9554b20a149ef9eb1791a86c530dd4fb11e7ce
+Testing sandbox feedback transparency...
+
+FEEDBACK_TEST_1: Output capture works
+FEEDBACK_TEST_2: Error reported: division by zero
+FEEDBACK_TEST_3: Generated 50 lines of output
+FEEDBACK_TEST_4: KeyError reported: 'nonexistent_key'
+
+=== SANDBOX FEEDBACK COMPLETE ===
+Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config.json...

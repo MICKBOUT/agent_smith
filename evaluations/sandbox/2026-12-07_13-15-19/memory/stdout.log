@@ -1,0 +1,5 @@
+sha256:d89733cab0656128ee963a4aae36aef1f170245117cae7797d05e59e7fe78844
+OK: small allocation succeeded (1048576 bytes)
+Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config_resources.json...
+Running native sandbox mode.
+Sandbox worker closed its MCP socket.

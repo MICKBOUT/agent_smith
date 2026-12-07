@@ -1,0 +1,26 @@
+sha256:1f983d87c22bfcd327e8ace27691ad2ad59f8e8c69681e35a9c57ae93b81b377
+Testing SWE-bench tools via MCP...
+
+=== Tool Availability ===
+OK: read_file available
+OK: search_code available
+OK: search_function_or_class_definition_in_code available
+OK: find_references available
+OK: edit_file available
+OK: list_files available
+OK: run_tests available
+OK: get_patch available
+OK: final_answer available
+
+=== Test list_files ===
+Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config_swebench.json...
+Running sandbox with STDIO mode.
+read_file
+edit_file
+list_files
+search_code
+search_function_or_class_definition_in_code
+find_references
+run_command
+run_tests
+get_patch

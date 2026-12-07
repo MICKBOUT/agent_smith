@@ -1,0 +1,2 @@
+[34mBuilding sandbox image...[0m
+SandboxError: [31m[1mSandboxError [0m: Import of module 'os' is not allowed!

@@ -1,0 +1,21 @@
+sha256:a8cdd896215ef7c7eb2f1b2507b2cd55081c5460aaf94a3b991c1afea42de0a9
+Testing dynamic MCP tool discovery...
+
+=== Tool Discovery ===
+OK: 'add' discovered from MCP server
+OK: 'multiply' discovered from MCP server
+OK: 'echo' discovered from MCP server
+
+Discovered: 3/3 tools
+
+=== Tool Invocation ===
+OK: add(3, 4) = 7
+OK: multiply(6, 7) = 42
+OK: echo('test_message') = Echo: test_message
+
+=== DYNAMIC DISCOVERY OK ===
+Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config.json...
+Running sandbox with STDIO mode.
+add
+multiply
+echo

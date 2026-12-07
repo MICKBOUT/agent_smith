@@ -1,0 +1,23 @@
+sha256:1a41dfada8668b5b08e18d5bf9647def33381a415d1323689d643ecf25e53c3b
+Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config.json...
+Traceback (most recent call last):
+  File "<string>", line 6, in <module>
+  File "/goinfre/sandbox_utils.py", line 60, in safe_import
+    raise SandboxError(
+        f"Import of module '{name}' is not allowed!"
+    )
+sandbox_utils.SandboxError: [31m[1mSandboxError [0m: Import of module 'os' is not allowed!
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/goinfre/worker.py", line 79, in <module>
+    main()
+    ~~~~^^
+  File "/goinfre/worker.py", line 34, in main
+    exec(code, namespace, namespace)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 8, in <module>
+NameError: name 'ImportError' is not defined
+
+Code executed with exit code 1.

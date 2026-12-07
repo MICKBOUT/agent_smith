@@ -1,0 +1,4 @@
+sha256:3a234b6667ac4638b3164e0e7c8e435c0d0d84bc268024810f21052719ee273f
+Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config_resources.json...
+Running native sandbox mode.
+[31m[1mSandboxError [0m: TimeoutExpired!

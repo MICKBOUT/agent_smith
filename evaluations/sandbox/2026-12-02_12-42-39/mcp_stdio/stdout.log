@@ -1,0 +1,11 @@
+sha256:940426977dd9a04c708f73e6f3e88a64bd3755e15bcd6aa928e8095f1b454fc0
+args ici :  --stdio
+Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config.json...
+Testing MCP stdio connection...
+Available tools: []
+Missing tools: ['add', 'multiply', 'echo']
+No tools available - MCP connection may have failed
+Make sure to run with --mcp-stdio 'python simple_mcp_server.py --stdio'
+=== MCP STDIO CONFIG FAIL ===
+
+Code executed with exit code 0.

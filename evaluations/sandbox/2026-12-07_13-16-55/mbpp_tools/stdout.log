@@ -1,0 +1,15 @@
+sha256:0147fd553cb389671c3cea8f7baf3475573e07495b08751be74b44640baa41a6
+Testing run_tests tool via MCP...
+Result: {"success": true, "output": "", "final_answer": null}
+
+=== MBPP TOOLS OK ===
+
+Testing final_answer tool...
+final_answer result: None
+OK: final_answer is callable
+
+=== MBPP TOOLS OK ===
+Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config.json...
+Running sandbox with STDIO mode.
+run_tests
+final_answer: "def add(a, b): return a + b"

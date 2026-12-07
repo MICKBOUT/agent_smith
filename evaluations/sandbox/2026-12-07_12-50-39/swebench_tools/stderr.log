@@ -1,0 +1,53 @@
+warning: `VIRTUAL_ENV=/home/pdauga/python/agent_smith/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+Traceback (most recent call last):
+  File "/home/pdauga/python/agent_smith/student/.venv/bin/sandbox", line 4, in <module>
+    from sandbox.sandbox import main
+  File "/home/pdauga/python/agent_smith/student/sandbox/__init__.py", line 1, in <module>
+    from .sandbox import Sandbox, SandboxConfig
+  File "/home/pdauga/python/agent_smith/student/sandbox/sandbox.py", line 17, in <module>
+    import asyncio
+  File "/home/pdauga/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/__init__.py", line 8, in <module>
+    from .base_events import *
+  File "/home/pdauga/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/base_events.py", line 18, in <module>
+    import concurrent.futures
+  File "/home/pdauga/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/concurrent/futures/__init__.py", line 8, in <module>
+    from concurrent.futures._base import (FIRST_COMPLETED,
+    ...<9 lines>...
+                                          as_completed)
+  File "/home/pdauga/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/concurrent/futures/_base.py", line 7, in <module>
+    import logging
+  File "/home/pdauga/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/logging/__init__.py", line 26, in <module>
+    import sys, os, time, io, re, traceback, warnings, weakref, collections.abc
+  File "/home/pdauga/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/traceback.py", line 13, in <module>
+    import _colorize
+  File "/home/pdauga/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/_colorize.py", line 157, in <module>
+    @dataclass(frozen=True, kw_only=True)
+     ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pdauga/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/dataclasses.py", line 1432, in wrap
+    return _process_class(cls, init, repr, eq, order, unsafe_hash,
+                          frozen, match_args, kw_only, slots,
+                          weakref_slot)
+  File "/home/pdauga/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/dataclasses.py", line 1222, in _process_class
+    text_sig = str(inspect.signature(
+                   ~~~~~~~~~~~~~~~~~^
+        cls,
+        ^^^^
+        annotation_format=annotationlib.Format.FORWARDREF,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )).replace(' -> None', '')
+    ^
+  File "/home/pdauga/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/inspect.py", line 3322, in signature
+    return Signature.from_callable(obj, follow_wrapped=follow_wrapped,
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                   globals=globals, locals=locals, eval_str=eval_str,
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                   annotation_format=annotation_format)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pdauga/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/inspect.py", line 3037, in from_callable
+    return _signature_from_callable(obj, sigcls=cls,
+                                    follow_wrapper_chains=follow_wrapped,
+                                    globals=globals, locals=locals, eval_str=eval_str,
+                                    annotation_format=annotation_format)
+  File "/home/pdauga/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/inspect.py", line 2558, in _signature_from_callable
+    return _get_signature_of(init)
+KeyboardInterrupt

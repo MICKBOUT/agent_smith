@@ -1,0 +1,4 @@
+sha256:70082af8d2efe44fd6332a9a6e14fc719b627aae7f3d28fa0e9a28095de49e93
+Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config_resources.json...
+[1;38;2;194;178;128msand[1;38;2;80;150;255mbox[0m> [1;38;2;194;178;128msand[1;38;2;80;150;255mbox[0m> [1;38;2;194;178;128msand[1;38;2;80;150;255mbox[0m> [1;38;2;194;178;128msand[1;38;2;80;150;255mbox[0m> [1;38;2;194;178;128msand[1;38;2;80;150;255mbox[0m> [1;38;2;194;178;128msand[1;38;2;80;150;255mbox[0m> ......................................................OK: small allocation succeeded (1048576 bytes)
+[1;38;2;194;178;128msand[1;38;2;80;150;255mbox[0m> [1;38;2;194;178;128msand[1;38;2;80;150;255mbox[0m> ......................................................Sandbox worker closed the control socket.

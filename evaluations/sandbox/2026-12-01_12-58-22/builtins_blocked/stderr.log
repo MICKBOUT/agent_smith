@@ -1,0 +1,54 @@
+warning: `VIRTUAL_ENV=/home/pdauga/python/agent_smith/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+Traceback (most recent call last):
+  File "/home/pdauga/python/agent_smith/student/.venv/bin/sandbox", line 4, in <module>
+    from sandbox.sandbox import main
+  File "/home/pdauga/python/agent_smith/student/sandbox/__init__.py", line 1, in <module>
+    from .sandbox import Sandbox, SandboxConfig
+  File "/home/pdauga/python/agent_smith/student/sandbox/sandbox.py", line 20, in <module>
+    from agent_common.models import SandboxError, SandboxConfig
+  File "/home/pdauga/python/agent_smith/student/agent_common/__init__.py", line 1, in <module>
+    from agent_common.run import run
+  File "/home/pdauga/python/agent_smith/student/agent_common/run.py", line 12, in <module>
+    from fastmcp.client.transports import StdioTransport
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/fastmcp/client/__init__.py", line 4, in <module>
+    from .auth import (
+    ...<4 lines>...
+    )
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/fastmcp/client/auth/__init__.py", line 2, in <module>
+    from .client_credentials import (
+    ...<4 lines>...
+    )
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/fastmcp/client/auth/client_credentials.py", line 26, in <module>
+    from key_value.aio.stores.memory import MemoryStore
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/key_value/aio/stores/memory/__init__.py", line 1, in <module>
+    from key_value.aio.stores.memory.store import MemoryStore
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/key_value/aio/stores/memory/store.py", line 42, in <module>
+    def _memory_cache_getsizeof(value: MemoryCacheEntry) -> int:  # noqa: ARG001
+        """Return size of cache entry (always 1 for entry counting)."""
+        return 1
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/beartype/_decor/decorcache.py", line 152, in _beartype_confed
+    return beartype_object(obj, conf)
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/beartype/_decor/decorcore.py", line 105, in beartype_object
+    _beartype_object_nonfatal(obj, conf=conf, **kwargs)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/beartype/_decor/decorcore.py", line 225, in _beartype_object_nonfatal
+    return _beartype_object_fatal(obj, conf=conf, **kwargs)
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/beartype/_decor/decorcore.py", line 147, in _beartype_object_fatal
+    beartype_nontype(obj, **kwargs)  # type: ignore[return-value]
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/beartype/_decor/_nontype/decornontype.py", line 384, in beartype_nontype
+    return beartype_func(func=obj, **kwargs)  # type: ignore[return-value]
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/beartype/_decor/_nontype/decornontype.py", line 600, in beartype_func
+    func_checked = make_func(
+        func_name=decor_func.func_wrapper_name,
+    ...<14 lines>...
+        exception_cls=BeartypeDecorWrapperException,
+    )
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/beartype/_util/func/utilfuncmake.py", line 203, in make_func
+    func_filename_name = get_object_name(func_wrapped)
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/beartype/_util/utilobjget.py", line 123, in get_object_name
+    object_basename_scoped = get_object_basename_scoped(obj)
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/beartype/_util/utilobjget.py", line 203, in get_object_basename_scoped
+    def get_object_basename_scoped(obj: Any) -> str:
+    
+KeyboardInterrupt

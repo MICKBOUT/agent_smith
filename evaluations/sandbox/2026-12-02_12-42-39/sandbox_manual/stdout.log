@@ -1,0 +1,15 @@
+sha256:6afd0a885253fe78cb1725112cd57d1bf2dfc86f33996b020695ba293d2b5335
+args ici :  --stdio
+Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config.json...
+Testing sandbox manual generation...
+
+INFO: No dedicated manual variable/function found
+Checking if tools from MCP server are discoverable...
+  FAIL: add not available
+  FAIL: multiply not available
+  FAIL: echo not available
+
+Errors: ['missing_add', 'missing_multiply', 'missing_echo']
+=== SANDBOX MANUAL FAILED ===
+
+Code executed with exit code 0.

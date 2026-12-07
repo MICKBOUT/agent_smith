@@ -1,0 +1,19 @@
+sha256:2a0ca677827b5164a25fd3e718098a9f27ea8d14acc8c6fa31c0201e83c518fa
+Testing SWE-bench tools via MCP...
+
+=== Tool Availability ===
+FAIL: read_file missing
+FAIL: search_code missing
+FAIL: search_function_or_class_definition_in_code missing
+FAIL: find_references missing
+FAIL: edit_file missing
+FAIL: list_files missing
+FAIL: run_tests missing
+FAIL: get_patch missing
+FAIL: final_answer missing
+
+Missing tools: ['read_file', 'search_code', 'search_function_or_class_definition_in_code', 'find_references', 'edit_file', 'list_files', 'run_tests', 'get_patch', 'final_answer']
+Make sure to run with --mcp-stdio 'python mcp_tools_swebench.py'
+
+=== SWEBENCH TOOLS FAILED (tools not available) ===
+Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config_swebench.json...

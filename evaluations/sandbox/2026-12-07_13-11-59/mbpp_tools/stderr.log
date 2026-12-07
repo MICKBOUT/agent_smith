@@ -1,0 +1,36 @@
+l
+o
+g
+o
+
+
+╭──────────────────────────────────────────────────────────────────────────────╮
+│                                                                              │
+│                                                                              │
+│                         ▄▀▀ ▄▀█ █▀▀ ▀█▀ █▀▄▀█ █▀▀ █▀█                        │
+│                         █▀  █▀█ ▄▄█  █  █ ▀ █ █▄▄ █▀▀                        │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                FastMCP 4.2.6                                 │
+│                            https://gofastmcp.com                             │
+│                                                                              │
+│                  🖥  Server:      MBPP tools, 4.2.6                           │
+│                  🚀 Deploy free: https://horizon.prefect.io                  │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭──────────────────────────────────────────────────────────────────────────────╮
+│                          🎉 Update available: 4.2.7                          │
+│                      Run: pip install --upgrade fastmcp                      │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+
+[12/07/26 13:12:53] INFO     Starting MCP server 'MBPP tools'   transport.py:241
+                             with transport 'stdio'                             
+[34mBuilding sandbox image...[0m
+l
+o
+g
+o
+sha256:13fff2febeaa9da994e5e6a09d7085b730d6137517be9751bc15ffb8b308f755
+[34mBuilding sandbox image...[0m

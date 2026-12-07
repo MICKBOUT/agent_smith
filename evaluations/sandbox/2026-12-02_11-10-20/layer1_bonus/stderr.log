@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/goinfre/worker.py", line 10, in <module>
+    from sandbox_utils import get_new_namespace  # type: ignore
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/goinfre/sandbox_utils.py", line 127
+    :""
+    ^
+SyntaxError: invalid syntax

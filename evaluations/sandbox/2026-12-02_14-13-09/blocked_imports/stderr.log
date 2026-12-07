@@ -1,0 +1,5 @@
+[34mBuilding sandbox image...[0m
+Traceback (most recent call last):
+  File "/goinfre/worker.py", line 10, in <module>
+    import subprocess
+KeyboardInterrupt

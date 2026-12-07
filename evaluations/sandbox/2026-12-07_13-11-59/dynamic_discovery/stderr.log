@@ -1,0 +1,20 @@
+l
+o
+g
+o
+Traceback (most recent call last):
+  File "/home/pdauga/python/agent_smith/exams/sandbox_tests/simple_mcp_server.py", line 62, in <module>
+    main()
+    ~~~~^^
+  File "/home/pdauga/python/agent_smith/exams/sandbox_tests/simple_mcp_server.py", line 54, in main
+    mcp = build_server()
+  File "/home/pdauga/python/agent_smith/exams/sandbox_tests/simple_mcp_server.py", line 22, in build_server
+    mcp = FastMCP("test-mcp-server", host=host, port=port)
+  File "/home/pdauga/python/agent_smith/.venv/lib/python3.14/site-packages/fastmcp/server/server.py", line 522, in __init__
+    _check_removed_kwargs(kwargs)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "/home/pdauga/python/agent_smith/.venv/lib/python3.14/site-packages/fastmcp/server/server.py", line 302, in _check_removed_kwargs
+    raise TypeError(
+        f"FastMCP() no longer accepts `{key}`. {_REMOVED_KWARGS[key]}"
+    )
+TypeError: FastMCP() no longer accepts `host`. Pass `host` to `run_http_async()`, or set FASTMCP_HOST.

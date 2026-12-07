@@ -1,0 +1,3 @@
+sha256:5939791e8842889092107d19a29daa0d3929aed7553f47115a843b73eb596e94
+Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config_resources.json...
+[31m[1mSandboxError [0m: Allowed directory does not exist: /testbed

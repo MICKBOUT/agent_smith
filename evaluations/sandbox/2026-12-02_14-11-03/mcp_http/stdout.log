@@ -1,0 +1,8 @@
+sha256:e87f33fc5559ab4a1de7679359fb7f7f550171709a58f65946146ef1b97e1305
+Testing MCP HTTP connection...
+Available tools: []
+Missing tools: ['add', 'multiply', 'echo']
+No tools available - MCP connection may have failed
+Make sure to run with --mcp-server http://localhost:18080
+=== MCP HTTP CONFIG FAIL ===
+Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config.json...

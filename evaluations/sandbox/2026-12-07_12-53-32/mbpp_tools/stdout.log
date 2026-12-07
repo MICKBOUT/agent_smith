@@ -1,0 +1,7 @@
+sha256:45eb8d1ffc14320aad742d05efd5123c86cf23e575690437c0765e66ef0902dc
+Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config.json...
+Running sandbox with STDIO mode.
+Client failed to connect: 1 validation error for StdioServerParameters
+env.TESTBED_PATH
+  Input should be a valid string [type=string_type, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.14/v/string_type

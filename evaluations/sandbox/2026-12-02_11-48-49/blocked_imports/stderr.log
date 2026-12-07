@@ -1,0 +1,75 @@
+Traceback (most recent call last):
+  File "/home/pdauga/python/agent_smith/student/.venv/bin/sandbox", line 4, in <module>
+    from sandbox.sandbox import main
+  File "/home/pdauga/python/agent_smith/student/sandbox/__init__.py", line 1, in <module>
+    from .sandbox import Sandbox, SandboxConfig
+  File "/home/pdauga/python/agent_smith/student/sandbox/sandbox.py", line 20, in <module>
+    from agent_common.models import SandboxError, SandboxConfig
+  File "/home/pdauga/python/agent_smith/student/agent_common/__init__.py", line 1, in <module>
+    from agent_common.run import run
+  File "/home/pdauga/python/agent_smith/student/agent_common/run.py", line 12, in <module>
+    from fastmcp.client.transports import StdioTransport
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/fastmcp/client/__init__.py", line 4, in <module>
+    from .auth import (
+    ...<4 lines>...
+    )
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/fastmcp/client/auth/__init__.py", line 2, in <module>
+    from .client_credentials import (
+    ...<4 lines>...
+    )
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/fastmcp/client/auth/client_credentials.py", line 27, in <module>
+    from mcp.client.auth.extensions.client_credentials import (
+        ClientCredentialsOAuthProvider as _SDKClientCredentialsOAuthProvider,
+    )
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/mcp/__init__.py", line 63, in <module>
+    from . import types as types
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/mcp/types/__init__.py", line 30, in <module>
+    from . import methods as methods
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/mcp/types/methods.py", line 12, in <module>
+    from mcp_types.methods import *
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/mcp_types/methods.py", line 22, in <module>
+    import mcp_types._v2026_07_28 as v2026
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/mcp_types/_v2026_07_28/__init__.py", line 1494, in <module>
+    class HeaderMismatchError(WireModel):
+    ...<12 lines>...
+        jsonrpc: Literal["2.0"]
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/pydantic/_internal/_model_construction.py", line 217, in __new__
+    set_model_fields(cls, config_wrapper=config_wrapper, ns_resolver=ns_resolver, namespace_info=namespace_info)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/pydantic/_internal/_model_construction.py", line 543, in set_model_fields
+    fields, pydantic_extra_info, class_vars, private_attributes = collect_model_fields(
+                                                                  ~~~~~~~~~~~~~~~~~~~~^
+        cls, config_wrapper, ns_resolver, typevars_map=typevars_map, namespace_info=namespace_info
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/pydantic/_internal/_fields.py", line 319, in collect_model_fields
+    type_hints = _typing_extra.get_model_type_hints(cls, ns_resolver=ns_resolver)
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/pydantic/_internal/_typing_extra.py", line 293, in get_model_type_hints
+    hints[name] = try_eval_type(value, globalns, localns)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/pydantic/_internal/_typing_extra.py", line 346, in try_eval_type
+    return eval_type(value, globalns, localns), True
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/pydantic/_internal/_typing_extra.py", line 370, in eval_type
+    return _eval_type(value, globalns, localns, type_params)
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/pydantic/_internal/_typing_extra.py", line 436, in _eval_type
+    evaluated = typing._eval_type(  # type: ignore
+        value,
+    ...<9 lines>...
+        prefer_fwd_module=True,
+    )
+  File "/home/pdauga/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/typing.py", line 461, in _eval_type
+    return evaluate_forward_ref(t, globals=globalns, locals=localns,
+                                type_params=type_params, owner=owner,
+                                _recursive_guard=recursive_guard, format=format)
+  File "/home/pdauga/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/typing.py", line 1000, in evaluate_forward_ref
+    value = forward_ref.evaluate(globals=globals, locals=locals,
+                                 type_params=type_params, owner=owner, format=format)
+  File "/home/pdauga/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/annotationlib.py", line 203, in evaluate
+    code = self.__forward_code__
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pdauga/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/annotationlib.py", line 267, in __forward_code__
+    self.__code__ = compile(_rewrite_star_unpack(arg), "<string>", "eval")
+                    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt

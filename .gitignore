@@ -1,6 +1,7 @@
 cache/
 .dev/
 output.json
+evaluations/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

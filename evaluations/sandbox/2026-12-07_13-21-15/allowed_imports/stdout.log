@@ -1,0 +1,10 @@
+sha256:89e3455dc2ada83a23165ab6a3bb822b63163e744435cacedba98a50f636a8b5
+math imported: 4.0
+json imported: {"a": 1}
+re imported: <re.Match object; span=(0, 3), match='123'>
+collections imported: Counter({1: 2, 2: 1})
+itertools imported: [0, 1, 2]
+
+=== ALL ALLOWED IMPORTS OK ===
+Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config.json...
+Running native sandbox mode.

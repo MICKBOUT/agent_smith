@@ -1,0 +1,66 @@
+warning: `VIRTUAL_ENV=/home/pdauga/python/agent_smith/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+Traceback (most recent call last):
+  File "/home/pdauga/python/agent_smith/student/.venv/bin/sandbox", line 4, in <module>
+    from sandbox.sandbox import main
+  File "/home/pdauga/python/agent_smith/student/sandbox/__init__.py", line 1, in <module>
+    from .sandbox import Sandbox, SandboxConfig
+  File "/home/pdauga/python/agent_smith/student/sandbox/sandbox.py", line 24, in <module>
+    from common.models import SandboxError, SandboxConfig
+  File "/home/pdauga/python/agent_smith/student/common/__init__.py", line 1, in <module>
+    from common.agent_calling import AgentCalling
+  File "/home/pdauga/python/agent_smith/student/common/agent_calling.py", line 3, in <module>
+    from common.generate import GenerateMbpp, GenerateSwe
+  File "/home/pdauga/python/agent_smith/student/common/generate.py", line 9, in <module>
+    import fastmcp
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/fastmcp/__init__.py", line 32, in <module>
+    from fastmcp import _compat
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/fastmcp/_compat.py", line 34, in <module>
+    import mcp_types
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/mcp_types/__init__.py", line 8, in <module>
+    from mcp_types._types import (
+    ...<190 lines>...
+    )
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/mcp_types/_types.py", line 1112, in <module>
+    class Prompt(BaseMetadata):
+    ...<12 lines>...
+        """
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/pydantic/_internal/_model_construction.py", line 253, in __new__
+    complete_model_class(
+    ~~~~~~~~~~~~~~~~~~~~^
+        cls,
+        ^^^^
+    ...<3 lines>...
+        create_model_module=_create_model_module,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/pydantic/_internal/_model_construction.py", line 628, in complete_model_class
+    schema = gen_schema.generate_schema(cls)
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/pydantic/_internal/_generate_schema.py", line 871, in generate_schema
+    schema = self._generate_schema_inner(obj, origin)
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/pydantic/_internal/_generate_schema.py", line 1176, in _generate_schema_inner
+    return self._model_schema(obj)
+           ~~~~~~~~~~~~~~~~~~^^^^^
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/pydantic/_internal/_generate_schema.py", line 998, in _model_schema
+    {k: self._generate_md_field_schema(k, v, decorators) for k, v in fields.items()},
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/pydantic/_internal/_generate_schema.py", line 1309, in _generate_md_field_schema
+    return core_schema.model_field(
+           ~~~~~~~~~~~~~~~~~~~~~~~^
+        schema,
+        ^^^^^^^
+    ...<5 lines>...
+        metadata=metadata,
+        ^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/pydantic_core/core_schema.py", line 3643, in model_field
+    return _dict_not_none(
+        type='model-field',
+    ...<6 lines>...
+        metadata=metadata,
+    )
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/pydantic_core/core_schema.py", line 5013, in _dict_not_none
+    def _dict_not_none(**kwargs: Any) -> Any:
+    
+KeyboardInterrupt

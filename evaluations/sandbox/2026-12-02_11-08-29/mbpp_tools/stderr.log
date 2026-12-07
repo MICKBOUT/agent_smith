@@ -1,0 +1,25 @@
+mkdir: cannot create directory ‘/testbed’: Read-only file system
+SyntaxError: invalid syntax (<sandbox>, line 1)
+SyntaxError: invalid syntax (<sandbox>, line 1)
+SyntaxError: invalid syntax (<sandbox>, line 1)
+SyntaxError: invalid syntax (<sandbox>, line 1)
+SyntaxError: invalid syntax (<sandbox>, line 1)
+SyntaxError: invalid syntax (<sandbox>, line 1)
+NameError: name 'run_tests' is not defined
+NameError: name 'result' is not defined
+SyntaxError: invalid syntax (<sandbox>, line 1)
+SyntaxError: expected 'except' or 'finally' block (<sandbox>, line 4)
+IndentationError: unexpected indent (<sandbox>, line 1)
+IndentationError: unexpected indent (<sandbox>, line 1)
+IndentationError: unexpected indent (<sandbox>, line 1)
+IndentationError: unexpected indent (<sandbox>, line 1)
+IndentationError: unexpected indent (<sandbox>, line 1)
+IndentationError: unexpected indent (<sandbox>, line 1)
+SyntaxError: invalid syntax (<sandbox>, line 1)
+SyntaxError: invalid syntax (<sandbox>, line 1)
+IndentationError: unexpected indent (<sandbox>, line 1)
+IndentationError: unexpected indent (<sandbox>, line 1)
+IndentationError: unexpected indent (<sandbox>, line 1)
+IndentationError: unexpected indent (<sandbox>, line 1)
+SyntaxError: invalid syntax (<sandbox>, line 1)
+NameError: name 'dir' is not defined

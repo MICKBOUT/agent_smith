@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/home/pdauga/python/agent_smith/student/.venv/bin/sandbox", line 10, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/pdauga/python/agent_smith/student/sandbox/sandbox.py", line 338, in main
+    args = parse_args()
+  File "/home/pdauga/python/agent_smith/student/sandbox/sandbox.py", line 312, in parse_args
+    raise ValueError(f"{args.mcp_stdio} is not a valid file!")
+ValueError: python mcp_tools_mbpp.py is not a valid file!

@@ -1,0 +1,6 @@
+sha256:f8e7d14e59db49b91f130d8bb8607d6ac212a9f39971679c03d2542c100d1ee1
+OK: small allocation succeeded (1048576 bytes)
+OK: large allocation correctly raised MemoryError
+=== MEMORY TEST COMPLETE ===
+Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config_resources.json...
+Running native sandbox mode.

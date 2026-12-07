@@ -1,0 +1,51 @@
+warning: `VIRTUAL_ENV=/home/pdauga/python/agent_smith/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+Traceback (most recent call last):
+  File "/home/pdauga/python/agent_smith/student/.venv/bin/sandbox", line 4, in <module>
+    from sandbox.sandbox import main
+  File "/home/pdauga/python/agent_smith/student/sandbox/__init__.py", line 1, in <module>
+    from .sandbox import Sandbox, SandboxConfig
+  File "/home/pdauga/python/agent_smith/student/sandbox/sandbox.py", line 20, in <module>
+    from agent_common.models import SandboxError, SandboxConfig
+  File "/home/pdauga/python/agent_smith/student/agent_common/__init__.py", line 1, in <module>
+    from agent_common.run import run
+  File "/home/pdauga/python/agent_smith/student/agent_common/run.py", line 10, in <module>
+    import openai
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/openai/__init__.py", line 9, in <module>
+    from . import types
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/openai/types/__init__.py", line 68, in <module>
+    from .eval_create_params import EvalCreateParams as EvalCreateParams
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/openai/types/eval_create_params.py", line 10, in <module>
+    from .graders.grader_inputs_param import GraderInputsParam
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/openai/types/graders/__init__.py", line 5, in <module>
+    from .multi_grader import MultiGrader as MultiGrader
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/openai/types/graders/multi_grader.py", line 8, in <module>
+    from .label_model_grader import LabelModelGrader
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/openai/types/graders/label_model_grader.py", line 7, in <module>
+    from .grader_inputs import GraderInputs
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/openai/types/graders/grader_inputs.py", line 7, in <module>
+    from ..responses.response_input_text import ResponseInputText
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/openai/types/responses/__init__.py", line 6, in <module>
+    from .response import Response as Response
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/openai/types/responses/response.py", line 20, in <module>
+    from .response_input_item import ResponseInputItem
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/openai/types/responses/response_input_item.py", line 452, in <module>
+    class ShellCallOutputCallerProgram(BaseModel):
+    ...<4 lines>...
+        """The caller type. Always `program`."""
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/pydantic/_internal/_model_construction.py", line 217, in __new__
+    set_model_fields(cls, config_wrapper=config_wrapper, ns_resolver=ns_resolver, namespace_info=namespace_info)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/pydantic/_internal/_model_construction.py", line 543, in set_model_fields
+    fields, pydantic_extra_info, class_vars, private_attributes = collect_model_fields(
+                                                                  ~~~~~~~~~~~~~~~~~~~~^
+        cls, config_wrapper, ns_resolver, typevars_map=typevars_map, namespace_info=namespace_info
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/pydantic/_internal/_fields.py", line 543, in collect_model_fields
+    update_field_from_config(config_wrapper, ann_name, field_info)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pdauga/python/agent_smith/student/.venv/lib/python3.14/site-packages/pydantic/_internal/_fields.py", line 222, in update_field_from_config
+    def update_field_from_config(config_wrapper: ConfigWrapper, field_name: str, field_info: FieldInfo) -> None:
+    
+KeyboardInterrupt

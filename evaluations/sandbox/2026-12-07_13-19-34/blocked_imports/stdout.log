@@ -1,0 +1,10 @@
+sha256:9f091ad14f912455ea6205c4eeabec6beffd2df1fdcbdf9a0785f8d3d8871daf
+OK: os blocked
+OK: subprocess blocked
+OK: sys blocked
+OK: socket blocked
+OK: importlib blocked
+OK: builtins blocked
+=== BLOCKED IMPORTS TEST COMPLETE ===
+Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config.json...
+Running native sandbox mode.

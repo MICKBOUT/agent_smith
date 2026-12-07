@@ -1,0 +1,4 @@
+sha256:03529014d5e32fab72c902a7c3b8989554a9602481275343ec668e6e312ef408
+Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config.json...
+[34mBuilding sandbox image...[0m
+The Docker worker stopped before connecting withexit code 1.

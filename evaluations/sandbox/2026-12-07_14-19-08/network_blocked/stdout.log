@@ -1,0 +1,9 @@
+sha256:c2e3253407a22bfe50a7f8a833526afe3d0d520c81614ec817035a46fdc47084
+OK: TCP connection blocked
+OK: HTTP request blocked
+OK: HTTPS connection blocked
+OK: requests library blocked
+OK: non-network imports work
+=== NETWORK BLOCKED TEST COMPLETE ===
+Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config.json...
+Running native sandbox mode.

@@ -1,0 +1,19 @@
+sha256:ba03dc48b47caedf65678795c1e665ed2c8804806cd3ba34cb278f329bf058b9
+Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config_resources.json...
+Traceback (most recent call last):
+  File "<string>", line 7, in <module>
+NameError: name 'bytearray' is not defined
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/goinfre/worker.py", line 79, in <module>
+    main()
+    ~~~~^^
+  File "/goinfre/worker.py", line 34, in main
+    exec(code, namespace, namespace)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 10, in <module>
+NameError: name 'MemoryError' is not defined
+
+Code executed with exit code 1.

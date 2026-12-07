@@ -1,0 +1,2 @@
+mkdir: cannot create directory ‘/testbed’: Permission denied
+mkdir: cannot create directory ‘/tmp/agent’: File exists

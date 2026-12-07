@@ -1,0 +1,20 @@
+sha256:a805f7b83edb8f2374ff9c03f4dc051a90eb857cde5ca13992bab50535d3c517
+Testing sandbox manual generation...
+
+OK: Found manual via 'sandbox_manual' variable
+Manual content (first 500 chars):
+Connected MCP tools:
+- add: Add two numbers. Parameters: {"type": "object", "additionalProperties": false, "properties": {"a": {"type": "integer"}, "b": {"type": "integer"}}, "required": ["a", "b"]}
+- multiply: Multiply two numbers. Parameters: {"type": "object", "additionalProperties": false, "properties": {"a": {"type": "integer"}, "b": {"type": "integer"}}, "required": ["a", "b"]}
+- echo: Echo a message back. Parameters: {"type": "object", "additionalProperties": false, "properties": {"messag
+
+OK: Manual mentions 'add'
+OK: Manual mentions 'multiply'
+OK: Manual mentions 'echo'
+
+=== SANDBOX MANUAL OK ===
+Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config.json...
+Running sandbox with STDIO mode.
+add
+multiply
+echo

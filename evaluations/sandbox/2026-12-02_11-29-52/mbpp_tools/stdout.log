@@ -1,0 +1,16 @@
+sha256:eed9dde74476191a3f09a3540a03747e2baa18bfa3b9f80312a0e938d06c1179
+args ici :  mcp_tools_mbpp.py
+Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config.json...
+Testing run_tests tool via MCP...
+
+Traceback (most recent call last):
+  File "/goinfre/worker.py", line 79, in <module>
+    main()
+    ~~~~^^
+  File "/goinfre/worker.py", line 34, in main
+    exec(code, namespace, namespace)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 23, in <module>
+NameError: name 'run_tests' is not defined
+
+Code executed with exit code 1.

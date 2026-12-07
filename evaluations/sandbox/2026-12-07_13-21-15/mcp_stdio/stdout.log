@@ -1,0 +1,12 @@
+sha256:297ad1b207ce0c404e205195fad21bff8590d9e61012a2f6f7d04df1ef05bd49
+Testing MCP stdio connection...
+Available tools: ['add', 'multiply', 'echo']
+Missing tools: []
+add(5, 7) = 12
+Tool call successful!
+=== MCP STDIO CONFIG OK ===
+Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config.json...
+Running sandbox with STDIO mode.
+add
+multiply
+echo

@@ -1,0 +1,12 @@
+sha256:460c91055de9f5ef3d994ef237fba92206c413041f49525d6226b8994f55e18f
+Testing MCP HTTP connection...
+Available tools: ['add', 'multiply', 'echo']
+Missing tools: []
+add(2, 3) = addOutput(result='5')
+Tool call successful!
+=== MCP HTTP CONFIG OK ===
+Loading /home/pdauga/python/agent_smith/exams/sandbox_tests/sandbox_config.json...
+Running sandbox with SERVER mode.
+add
+multiply
+echo
