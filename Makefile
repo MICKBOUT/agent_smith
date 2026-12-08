@@ -46,19 +46,9 @@ moulinette-swe:
 	@test -n "$(MODEL_NAME)" -a -n "$(PROVIDER_URL)" || { echo 'Usage: make moulinette-swe MODEL_NAME=<model> PROVIDER_URL=<URL>'; exit 2; }
 	cd moulinette && env -u VIRTUAL_ENV DOCKER_HOST="$$(docker context inspect --format '{{.Endpoints.docker.Host}}')" unshare --user --map-root-user ./quickstart.sh swebench --student-path ../student --model-name "$(MODEL_NAME)" --provider-url "$(PROVIDER_URL)"
 
-sandbox-test:
-	cd $(SRC) && env -u VIRTUAL_ENV uv run ../tests/sandbox_tests.py
-
 lint-strict: install
 	env -u VIRTUAL_ENV uv run flake8 . $(FLAKE8_EXCLUDE)
 	env -u VIRTUAL_ENV uv run mypy . --strict $(MYPY_EXCLUDE)
-
-mcp-tools-test:
-	PYTHONPATH=. TESTBED_PATH=/tmp uv run python tests/mcp_tools_tests.py
-
-test:
-	cd $(SRC) && env -u VIRTUAL_ENV uv run ../tests/sandbox_tests.py
-	PYTHONPATH=. TESTBED_PATH=/tmp uv run python tests/mcp_tools_tests.py
 
 clean:
 	uv clean

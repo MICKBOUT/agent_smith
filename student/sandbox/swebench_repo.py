@@ -1,4 +1,5 @@
 import os
+import signal
 import shutil
 import subprocess
 import tempfile
@@ -16,6 +17,7 @@ def load_swebench_repository(image: str) -> Iterator[Path]:
     task_container_id = ""
     previous_testbed = os.environ.get("TESTBED_PATH")
     previous_container = os.environ.get("SWEBENCH_CONTAINER_ID")
+    previous_sigterm = signal.signal(signal.SIGTERM, signal.default_int_handler)
 
     try:
         image_exists = subprocess.run(
@@ -53,21 +55,24 @@ def load_swebench_repository(image: str) -> Iterator[Path]:
         os.environ["SWEBENCH_CONTAINER_ID"] = task_container_id
         yield workspace
     finally:
-        if previous_testbed is None:
-            os.environ.pop("TESTBED_PATH", None)
-        else:
-            os.environ["TESTBED_PATH"] = previous_testbed
-        if previous_container is None:
-            os.environ.pop("SWEBENCH_CONTAINER_ID", None)
-        else:
-            os.environ["SWEBENCH_CONTAINER_ID"] = previous_container
-        for container_id in (task_container_id, source_container_id):
-            if not container_id:
-                continue
-            subprocess.run(
-                ["docker", "rm", "--force", container_id],
-                check=False,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-        shutil.rmtree(workspace, ignore_errors=True)
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        try:
+            if previous_testbed is None:
+                os.environ.pop("TESTBED_PATH", None)
+            else:
+                os.environ["TESTBED_PATH"] = previous_testbed
+            if previous_container is None:
+                os.environ.pop("SWEBENCH_CONTAINER_ID", None)
+            else:
+                os.environ["SWEBENCH_CONTAINER_ID"] = previous_container
+            for container_id in (task_container_id, source_container_id):
+                if container_id:
+                    subprocess.run(
+                        ["docker", "rm", "--force", container_id],
+                        check=False,
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                    )
+            shutil.rmtree(workspace, ignore_errors=True)
+        finally:
+            signal.signal(signal.SIGTERM, previous_sigterm)
