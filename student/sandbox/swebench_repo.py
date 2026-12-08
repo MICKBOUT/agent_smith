@@ -47,6 +47,7 @@ def load_swebench_repository(image: str) -> Iterator[Path]:
                 "--volume", f"{workspace}:/testbed",
                 "--workdir", "/testbed",
                 "--entrypoint", "sh", image,
+                "--network=none",
                 "-c", "while :; do sleep 3600; done",
             ],
             text=True,
