@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run a fixed SWE-bench task set with one model/provider configuration."""
+"""Run SWE-bench tasks with one model/provider configuration and retain raw traces."""
 
 from __future__ import annotations
 
@@ -23,11 +23,13 @@ ROOT = Path(__file__).resolve().parent
 MOULINETTE = ROOT / "moulinette"
 STUDENT = ROOT / "student"
 DEFAULT_TASK_IDS = [
-    "django__django-11066",
-    "pydata__xarray-4629",
-    "scikit-learn__scikit-learn-13439",
-    "sympy__sympy-13480",
-    "sympy__sympy-14711",
+    "django__django-14672",
+    "sphinx-doc__sphinx-10449",
+    "django__django-11299",
+    "django__django-14493",
+    "django__django-11551",
+    "django__django-12143",
+    "pydata__xarray-6938",
 ]
 SWE_TIMEOUT_SECONDS = 900
 ANSI_ESCAPE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
@@ -151,6 +153,94 @@ def dump_task(task_id: str, task_file: Path, refresh: bool) -> bool:
     return True
 
 
+def select_new_task_ids(results_dir: Path, count: int, seed: int | None = None) -> list[str]:
+    """Select random tasks outside the exam pool and all previously used tasks."""
+    previously_used = set(DEFAULT_TASK_IDS)
+    history_dirs = {results_dir.resolve(), (ROOT / "benchmark_results").resolve()}
+    for history_dir in history_dirs:
+        task_dir = history_dir / "tasks"
+        if task_dir.is_dir():
+            for task_file in task_dir.glob("*.json"):
+                task = load_json(task_file)
+                if task and isinstance(task.get("instance_id"), str):
+                    previously_used.add(task["instance_id"])
+
+        runs_dir = history_dir / "runs"
+        if runs_dir.is_dir():
+            for run_dir in runs_dir.iterdir():
+                task_set = load_json(run_dir / "task_set.json")
+                if task_set and isinstance(task_set.get("task_ids"), list):
+                    previously_used.update(
+                        task_id for task_id in task_set["task_ids"]
+                        if isinstance(task_id, str)
+                    )
+                summary = load_json(run_dir / "summary.json")
+                if not summary:
+                    continue
+                if isinstance(summary.get("task_ids"), list):
+                    previously_used.update(
+                        task_id for task_id in summary["task_ids"]
+                        if isinstance(task_id, str)
+                    )
+                previously_used.update(
+                    result["task_id"]
+                    for result in summary.get("results", [])
+                    if isinstance(result, dict) and isinstance(result.get("task_id"), str)
+                )
+
+    selector_code = f'''\
+import io, json, random
+from contextlib import redirect_stdout
+with redirect_stdout(io.StringIO()):
+    from moulinette.swebench.interact import Difficulty, InteractSweBench
+    if {seed!r} is not None:
+        random.seed({seed!r})
+    candidates = InteractSweBench().list_instances(
+        repo_pattern=".*",
+        difficulty=[difficulty.value for difficulty in Difficulty],
+        exclude_exam_pool=True,
+        limit=None,
+    )
+print(json.dumps(candidates))
+'''
+    command = [
+        "uv", "run", "--project", str(MOULINETTE), "python", "-c", selector_code,
+    ]
+    environment = os.environ.copy()
+    environment.pop("VIRTUAL_ENV", None)
+    try:
+        selection = subprocess.run(
+            command,
+            cwd=MOULINETTE,
+            env=environment,
+            check=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+    except OSError as error:
+        raise RuntimeError(f"Could not discover SWE-bench tasks: {error}") from error
+    if selection.returncode != 0:
+        details = selection.stderr.strip() or selection.stdout.strip()
+        raise RuntimeError(f"SWE-bench task discovery failed: {details}")
+    try:
+        candidates = json.loads(selection.stdout)
+    except json.JSONDecodeError as error:
+        raise RuntimeError("Task discovery returned invalid JSON") from error
+
+    fresh_candidates = [
+        task_id for task_id in candidates
+        if isinstance(task_id, str) and task_id not in previously_used
+    ]
+    if len(fresh_candidates) < count:
+        raise RuntimeError(
+            f"Only {len(fresh_candidates)} unused SWE-bench tasks are available; "
+            f"{count} requested."
+        )
+    return fresh_candidates[:count]
+
+
 def solution_metrics(solution_file: Path) -> dict[str, Any]:
     solution = load_json(solution_file)
     if solution is None:
@@ -170,12 +260,48 @@ def solution_metrics(solution_file: Path) -> dict[str, Any]:
     return {
         "agent_claimed_success": solution.get("success"),
         "iterations": solution.get("iterations"),
+        "logged_step_count": len(steps),
+        "logged_request_count": len(request_times),
         "total_requests": solution.get("total_requests"),
         "total_input_tokens": solution.get("total_input_tokens"),
         "total_output_tokens": solution.get("total_output_tokens"),
         "agent_reported_time_seconds": solution.get("total_time_seconds"),
         "average_logged_request_time_ms": mean(request_times) if request_times else None,
         "logged_retries": sum(retry_counts),
+    }
+
+
+def provider_reliability(records: list[dict[str, Any]]) -> dict[str, Any]:
+    """Summarize provider-facing metrics available from real run traces."""
+    request_count = sum(
+        int(record.get("logged_request_count", 0))
+        for record in records
+        if isinstance(record.get("logged_request_count"), (int, float))
+    )
+    total_request_time = sum(
+        float(record.get("average_logged_request_time_ms", 0))
+        * int(record.get("logged_request_count", 0))
+        for record in records
+        if record.get("average_logged_request_time_ms") is not None
+    )
+    attempted_runs = len(records)
+    completed_runs = sum(
+        record.get("agent_exit_code") == 0 and record.get("solution_produced") is True
+        for record in records
+    )
+    return {
+        "average_response_time_ms": (
+            total_request_time / request_count if request_count else None
+        ),
+        "logged_retries": sum(int(record.get("logged_retries", 0)) for record in records),
+        "agent_runs_completed": completed_runs,
+        "agent_run_availability": (
+            completed_runs / attempted_runs if attempted_runs else None
+        ),
+        "availability_note": (
+            "Agent-run completion is a proxy, not a direct provider uptime measurement; "
+            "the agent output schema does not expose every failed API attempt."
+        ),
     }
 
 
@@ -203,7 +329,8 @@ def run_task(
 
     print(f"\n===== Agent run: {task_id} =====", flush=True)
     started = time.monotonic()
-    agent_exit_code = run(command, STUDENT)
+    agent_log_file = solution_file.with_name(f"{solution_file.stem}_agent.log")
+    agent_exit_code = run(command, STUDENT, log_file=agent_log_file)
     agent_elapsed = time.monotonic() - started
 
     validation_exit_code: int | None = None
@@ -251,8 +378,10 @@ def run_task(
         "moulinette_correctness_passed": correctness_passed,
         "moulinette_metrics_passed": metrics_passed,
         "moulinette_overall_passed": overall_passed,
+        "solution_produced": solution_file.exists(),
         "task_file": display_path(task_file),
         "solution_file": display_path(solution_file),
+        "agent_output_file": display_path(agent_log_file),
         "moulinette_output_file": (
             display_path(validation_log_file) if validation_log_file else None
         ),
@@ -264,15 +393,28 @@ def run_task(
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
-            "Run the same SWE-bench tasks for one model/provider and save each "
-            "solution plus a summary for the benchmark report."
+            "Test one model/provider on SWE-bench tasks and save solutions, raw logs, "
+            "and metrics for later analysis."
         )
     )
     parser.add_argument("--provider-url", required=True, help="OpenAI-compatible provider base URL")
     parser.add_argument("--model-name", required=True, help="Provider's model identifier")
+    task_selection = parser.add_mutually_exclusive_group()
+    task_selection.add_argument(
+        "--task-ids", nargs="+",
+        help="Explicit SWE-bench instance IDs (default: DEFAULT_TASK_IDS)",
+    )
+    task_selection.add_argument(
+        "--task-set", type=Path,
+        help="task_set.json from a previous run, to test another model on the same tasks",
+    )
+    task_selection.add_argument(
+        "--new-tasks", type=int, metavar="COUNT",
+        help="Randomly select this many unused tasks, excluding the exam pool and prior runs",
+    )
     parser.add_argument(
-        "--task-ids", nargs="+", default=DEFAULT_TASK_IDS,
-        help=f"SWE-bench instance IDs (default: {len(DEFAULT_TASK_IDS)} fixed benchmark tasks)",
+        "--seed", type=int,
+        help="Optional random seed for reproducible --new-tasks selection",
     )
     parser.add_argument(
         "--results-dir", type=Path, default=ROOT / "benchmark_results",
@@ -300,6 +442,34 @@ def main() -> int:
     if not results_dir.is_absolute():
         results_dir = (ROOT / results_dir).resolve()
 
+    fresh_selection = args.new_tasks is not None
+    if args.new_tasks is not None:
+        new_task_count = args.new_tasks
+        if new_task_count < 1:
+            print("--new-tasks must be at least 1.", file=sys.stderr)
+            return 2
+        try:
+            task_ids = select_new_task_ids(results_dir, new_task_count, args.seed)
+        except RuntimeError as error:
+            print(str(error), file=sys.stderr)
+            return 2
+        print("Selected unused SWE-bench tasks:")
+        for task_id in task_ids:
+            print(f"  - {task_id}")
+    elif args.task_set is not None:
+        task_set_path = args.task_set
+        if not task_set_path.is_absolute():
+            task_set_path = (ROOT / task_set_path).resolve()
+        task_set = load_json(task_set_path)
+        task_ids = task_set.get("task_ids") if task_set else None
+        if not isinstance(task_ids, list) or not task_ids or not all(
+            isinstance(task_id, str) for task_id in task_ids
+        ):
+            print(f"Invalid task set file: {display_path(task_set_path)}", file=sys.stderr)
+            return 2
+    else:
+        task_ids = args.task_ids or DEFAULT_TASK_IDS
+
     provider_host = urlparse(args.provider_url).netloc or args.provider_url
     started_at = datetime.now().astimezone().isoformat()
     run_name = (
@@ -309,10 +479,45 @@ def main() -> int:
     run_dir = results_dir / "runs" / run_name
     task_dir = results_dir / "tasks"
     run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "task_set.json").write_text(
+        json.dumps(
+            {
+                "task_ids": task_ids,
+                "selection_seed": args.seed if fresh_selection else None,
+                "source_task_set": (
+                    display_path(args.task_set) if args.task_set is not None else None
+                ),
+            },
+            indent=2,
+        ) + "\n",
+        encoding="utf-8",
+    )
+
+    summary_file = run_dir / "summary.json"
+    summary: dict[str, Any] = {
+        "run_name": run_name,
+        "started_at": started_at,
+        "status": "running",
+        "model_name": args.model_name,
+        "provider_url": args.provider_url,
+        "task_ids": task_ids,
+        "results": [],
+        "passed": 0,
+        "total": len(task_ids),
+        "provider_reliability": provider_reliability([]),
+        "selection_seed": args.seed if fresh_selection else None,
+        "note": (
+            "Pass/fail is based on Moulinette validation, not the agent's success claim. "
+            "Per-task solution JSON and agent/Moulinette logs are saved in this run directory. "
+            "Request-time and retry figures reflect the agent's solution-step logs; "
+            "verify retry logging completeness before using them as provider reliability data."
+        ),
+    }
+    summary_file.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
 
     records: list[dict[str, Any]] = []
     task_dump_failed = False
-    for task_id in args.task_ids:
+    for task_id in task_ids:
         task_file = task_dir / f"{slug(task_id)}.json"
         if not dump_task(task_id, task_file, args.refresh_tasks):
             task_dump_failed = True
@@ -336,25 +541,20 @@ def main() -> int:
                 args.provider_url,
             )
         )
+        summary["results"] = records
+        summary["passed"] = sum(
+            record.get("validation_passed", False) is True for record in records
+        )
+        summary["provider_reliability"] = provider_reliability(records)
+        summary_file.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
 
-    summary = {
-        "run_name": run_name,
-        "started_at": started_at,
-        "model_name": args.model_name,
-        "provider_url": args.provider_url,
-        "task_ids": args.task_ids,
-        "results": records,
-        "passed": sum(record.get("validation_passed", False) is True for record in records),
-        "total": len(records),
-        "note": (
-            "Pass/fail is based on Moulinette validation, not the agent's success claim. "
-            "The benchmark command exits successfully when task execution completes, "
-            "regardless of solve rate; task dump failures remain errors. "
-            "Request-time and retry figures reflect the agent's solution-step logs; "
-            "verify retry logging completeness before using them as provider reliability data."
-        ),
-    }
-    summary_file = run_dir / "summary.json"
+    summary["status"] = "completed_with_task_dump_errors" if task_dump_failed else "completed"
+    summary["results"] = records
+    summary["passed"] = sum(
+        record.get("validation_passed", False) is True for record in records
+    )
+    summary["provider_reliability"] = provider_reliability(records)
+    summary["total"] = len(records)
     summary_file.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(f"\nRun summary: {display_path(summary_file)}")
     print(f"Validated pass rate: {summary['passed']}/{summary['total']}")

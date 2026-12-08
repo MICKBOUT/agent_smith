@@ -164,10 +164,10 @@ class MoulinetteCLI:
             sys.exit(124)  # conventional timeout exit code, mirrors GNU `timeout`
 
         elapsed = time.monotonic() - start
+        print(green(f"Agent finished in {elapsed:.1f}s"), flush=True)
         if proc.returncode != 0:
             print(red(f"Agent exited with code {proc.returncode} after {elapsed:.1f}s"))
             sys.exit(proc.returncode)
-        print(green(f"Agent finished in {elapsed:.1f}s"))
 
     def warmup(self, benchmark: str = "swebench", max_workers: int = 4):
         """Pre-pull exam-pool Docker images in parallel to avoid cold-pull delays during grading.

@@ -1,0 +1,45 @@
+warning: `VIRTUAL_ENV=/home/mboutte/Documents/git/agent_smith/.venv` does not match the project environment path `/home/mboutte/Documents/git/agent_smith/moulinette/.venv` and will be ignored; use `--active` to target the active environment instead
+warning: `VIRTUAL_ENV=/home/mboutte/Documents/git/agent_smith/moulinette/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+latest: Pulling from swebench/sweb.eval.x86_64.django_1776_django-14493
+4f4fb700ef54: Pulling fs layer
+7a13365a6c7b: Pulling fs layer
+5518014e5e43: Pulling fs layer
+6ad103df8c80: Pulling fs layer
+4f4fb700ef54: Already exists
+4f4fb700ef54: Pull complete
+5518014e5e43: Download complete
+bafe1b940fa5: Download complete
+6ad103df8c80: Download complete
+7a13365a6c7b: Download complete
+7a13365a6c7b: Pull complete
+5518014e5e43: Pull complete
+6ad103df8c80: Pull complete
+Digest: sha256:52c1aabcdbd610029e5fea369d7848c2a725b59b85bf0aedf2e23ec691091f9a
+Status: Downloaded newer image for swebench/sweb.eval.x86_64.django_1776_django-14493:latest
+docker.io/swebench/sweb.eval.x86_64.django_1776_django-14493:latest
+
+
+╭──────────────────────────────────────────────────────────────────────────────╮
+│                                                                              │
+│                                                                              │
+│                         ▄▀▀ ▄▀█ █▀▀ ▀█▀ █▀▄▀█ █▀▀ █▀█                        │
+│                         █▀  █▀█ ▄▄█  █  █ ▀ █ █▄▄ █▀▀                        │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                FastMCP 4.1.8                                 │
+│                            https://gofastmcp.com                             │
+│                                                                              │
+│                  🖥  Server:      SWE tools, 4.1.8                            │
+│                  🚀 Deploy free: https://horizon.prefect.io                  │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭──────────────────────────────────────────────────────────────────────────────╮
+│                          🎉 Update available: 4.2.7                          │
+│                      Run: pip install --upgrade fastmcp                      │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+
+[12/07/26 15:22:09] INFO     Starting MCP server 'SWE tools'    transport.py:241
+                             with transport 'stdio'                             
+Agent finished in 94.9s

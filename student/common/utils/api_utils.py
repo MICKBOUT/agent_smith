@@ -19,14 +19,14 @@ def get_env_var(var_name: str) -> str | None:
 
 def getAPIkeys(provider: Provider) -> tuple[str, ...]:
     _load_dotenv()
-    raw_keys = os.getenv("API_KEYS", "")
-    keys = tuple(dict.fromkeys(key.strip() for key in raw_keys.split(",") if key.strip()))
-    if not keys:
-        single_key = os.getenv(provider.API_KEY_NAME, "").strip()
-        keys = (single_key,) if single_key else ()
-    if not keys:
-        raise ValueError(f"{provider.API_KEY_NAME} is not set as env variable")
-    return keys
+    for env_name in dict.fromkeys(("API_KEYS", provider.API_KEY_NAME, "API_KEY")):
+        raw_keys = os.getenv(env_name, "")
+        keys = tuple(
+            dict.fromkeys(key.strip() for key in raw_keys.split(",") if key.strip())
+        )
+        if keys:
+            return keys
+    raise ValueError(f"{provider.API_KEY_NAME} is not set as env variable")
 
 
 def getAPIkey(provider: Provider) -> str:

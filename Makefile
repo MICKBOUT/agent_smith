@@ -7,9 +7,10 @@ MYPY_EXCLUDE	= --exclude '(^|/)(\.venv|\.dev|moulinette)(/|$$)'
 SRC		= student
 CACHE	= cache
 # MODEL_NAME ?= google/gemma-4-31b-it
-# PROVIDER_URL ?= "https://openrouter.ai/api/v1"
-MODEL_NAME ?= gemini-3.5-flash-lite
-PROVIDER_URL ?= "https://generativelanguage.googleapis.com/v1beta/openai/"
+MODEL_NAME ?= qwen/qwen3.7-flash
+PROVIDER_URL ?= "https://openrouter.ai/api/v1"
+# MODEL_NAME ?= gemini-3.5-flash-lite
+# PROVIDER_URL ?= "https://generativelanguage.googleapis.com/v1beta/openai/"
 
 .PHONY: install get-task-mbpp get-task-swebench get-task-both run-mbpp run-swebench benchmark-swebench moulinette-mbpp moulinette-swe lint lint-strict clean
 

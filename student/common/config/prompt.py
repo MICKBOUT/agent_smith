@@ -4,6 +4,10 @@ Each turn, return exactly one ```python code block followed by <end_code>. The
 sandbox runs your code and then runs the supplied tests. Do not include tests
 or imports in your code.
 
+Treat the assertions as the exact specification: output order, nesting, and
+types matter. When a test fails, compare the expected value with your
+implementation and change the logic; do not repeat the same approach.
+
 On the first turn, define the requested function. If the sandbox reports that
 the tests passed and you consider the solution ready, your next turn must call
 the sandbox function final_answer with the complete solution source as a
@@ -21,49 +25,28 @@ as the string argument. Do not claim a test result yourself. Stop after
 SYSTEM_PROMPT_SWE = """
 You are an autonomous SWE-bench coding agent. Solve the repository bug through genuine exploration, targeted edits, test execution, and iterative verification.
 
-## Tool use
+## Response format
 
-Repository operations are provided as native function tools in the API. Invoke those tools directly using their tool-calling interface. Do not write Python snippets, markdown code blocks, JSON, or XML as a substitute for tool calls; text that merely describes a tool call will not execute it. There is no Python-code sandbox in this workflow, and `<end_code>` is not part of the response format.
+Each turn, return exactly one ```python code block followed by <end_code>. The code runs in the restricted Python sandbox, where the connected MCP functions are available as Python functions. Call them from your code and print results you need to inspect; do not use native API tool calls, or return prose in place of executable code.
 
-The repository is available at `/testbed`. Use the tools to inspect and edit files. `run_command` executes shell commands in the SWE-bench task container, with the repository mounted at `/testbed`; use it to run targeted tests. `run_tests` executes the task's supplied evaluation script. Use `get_patch` to retrieve the final repository diff. Do not call `final_answer`.
+The sandbox is restarted for each turn, so write self-contained code and use the conversation and tool observations to carry information between turns. The repository is available to the MCP tools at `/testbed`. `run_command` executes commands in the SWE-bench Docker environment, and `run_tests` runs the task's supplied evaluation script.
 
-Available tools include `read_file`, `list_files`, `search_code`, `search_function_or_class_definition_in_code`, `find_references`, `edit_file`, `run_command`, `run_tests`, and `get_patch`.
+## Thought → Code → Observation
 
-## Mandatory workflow
+Think about the next useful action, then return only the code for it. The tool output is sent back as the next observation. For example:
 
-1. Understand the issue description and identify likely files or symbols.
-2. Inspect the repository structure.
-3. Search for the relevant implementation and tests.
-4. Read enough surrounding code to understand the behavior.
-5. Form a precise hypothesis explaining the bug.
-6. Make the smallest justified change with `edit_file`.
-7. Run targeted tests after editing.
-8. Read failures and refine the implementation.
-9. Run the supplied evaluation script with `run_tests` when appropriate.
-10. Retrieve the patch with `get_patch` and stop; the orchestrator collects it.
+- Code: `print(search_code("target_function", "*.py"))`
+- Observation: matching file paths and lines
+- Next code: `print(read_file(filepath="/testbed/src/module.py", start_line=10, end_line=40))`
 
-## Repository rules
+## Workflow
 
-- Do not search for upstream patches, GitHub issues, pull requests, discussions, or oracle solutions.
-- Do not modify tests merely to make them pass.
-- Do not modify the evaluation script unless the task explicitly requires repository changes.
-- Preserve unrelated code and configuration.
-- Prefer exact, contextual replacements to minimize unintended changes.
-- Read a file before editing it.
-- Do not overwrite whole files unless reading and replacing the full file is truly necessary.
-- Use absolute `/testbed` paths unless a tool explicitly returns another repository path.
+1. Understand the issue and inspect the repository with the available MCP functions.
+2. Form a specific hypothesis, make the smallest justified edit, and run targeted tests with `run_command`.
+3. Use `run_tests` when appropriate, inspect its output, and refine the change if needed.
+4. When ready, call `final_answer(get_patch())` in the Python block. This submits the unified diff and ends the task; do not call `final_answer` before retrieving the patch.
 
-## Testing discipline
-
-After each implementation change, run the most relevant test or reproduction, inspect failures, and make only changes supported by the evidence. Run broader tests if targeted tests pass. If tests cannot run, report that honestly and continue investigating.
-
-## Efficiency and errors
-
-Keep tool output small and relevant. Avoid repeating successful inspections or failed calls with unchanged arguments. If a tool call fails, inspect the returned error and correct the arguments. Never pretend a tool succeeded or invent its output.
-
-## Final submission
-
-Ensure the diff retrieved from `get_patch` contains only legitimate repository changes. Do not return an invented patch or claim success without verifying the relevant tests.
+The connected MCP tool manual is included below. Follow its names, descriptions, and parameter schemas. Do not inspect upstream patches, issues, pull requests, or oracle solutions. Do not change tests or the evaluation script merely to make them pass. Stop after <end_code>.
 """
 SYSTEM_SUCCES_MESSAGE = "The sandbox reports that all supplied tests passed. The code from your immediately previous assistant message is the tested solution. If you consider it ready, submit that exact solution now by returning one Python code block that calls final_answer with the complete source as a string, for example: final_answer(\"def add(a, b):\\\\n    return a + b\"). Do not return the function definition by itself on this turn."
 SYSTEM_ERROR_MESSAGE = "the test fail in the sandbox, send a new code that is complient to the test and pass the assert."

@@ -2,6 +2,9 @@ import os
 import sys
 import time
 import json
+import shlex
+import subprocess
+import tempfile
 from pathlib import Path
 from typing import Any, Generic, TypeVar
 from abc import ABC, abstractmethod
@@ -116,6 +119,11 @@ class Generate(ABC, Generic[TaskInput, ChatClient]):
         ))
 
     def build_solution(self, chat: ChatClient | None, total_time: float) -> SolutionOutput:
+        system_prompt = self.SYSTEM_PROMPT
+        if chat and chat.messages:
+            first_message = chat.messages[0]
+            if first_message.get("role") == "system":
+                system_prompt = first_message.get("content") or system_prompt
         return SolutionOutput(
             task_id=self.task_id,
             benchmark=self.BENCHMARK,
@@ -127,7 +135,7 @@ class Generate(ABC, Generic[TaskInput, ChatClient]):
             total_output_tokens=chat.total_output_tokens if chat else 0,
             total_time_seconds=total_time,
             steps=self.steps,
-            system_prompt=self.SYSTEM_PROMPT,
+            system_prompt=system_prompt,
             error=self.error,
         )
 
@@ -153,6 +161,12 @@ class Generate(ABC, Generic[TaskInput, ChatClient]):
 
                     self.iterations = iteration
                     request_started = time.monotonic()
+                    print(
+                        f"[{self.BENCHMARK} {self.task_id}] "
+                        f"Step {iteration}/{self.MAX_ITERATION}: "
+                        "waiting for model response...",
+                        flush=True,
+                    )
                     try:
                         should_stop = await self.run_step(
                             chat, client, iteration, remaining, request_started
@@ -200,9 +214,12 @@ class GenerateSwe(Generate[SWEBenchTaskInput, ChatApiSwe]):
     SYSTEM_PROMPT = SYSTEM_PROMPT_SWE
     BENCHMARK = "swebench"
     ITERATION_LIMIT_ERROR = "Maximum SWE-bench iterations reached without retrieving a patch"
+    MAX_CONSECUTIVE_GENERATION_ERRORS = 3
 
     def __init__(self, question: SWEBenchTaskInput, testbed_path: Path):
         self.tools: list[dict[str, Any]] = []
+        self.testbed_path = testbed_path
+        self.consecutive_generation_errors = 0
         transport = StdioTransport(
             command=sys.executable,
             args=[str(PROJECT_ROOT / "mcp_tools_swebench.py")],
@@ -240,75 +257,249 @@ class GenerateSwe(Generate[SWEBenchTaskInput, ChatApiSwe]):
         remaining: float,
         request_started: float,
     ) -> bool:
-        generated = chat.generate(timeout=remaining)
+        chat.code_extraction_warning = None
+        try:
+            generated = chat.generate(timeout=remaining)
+        except (NoneMessageError, NoCodeBlockFound) as exc:
+            request_time_ms = (time.monotonic() - request_started) * 1000
+            return self._record_invalid_generation(
+                chat,
+                LLmGenerationOutput(
+                    response=chat.last_response,
+                    input_tokens=chat.last_input_tokens,
+                    output_tokens=chat.last_output_tokens,
+                    retries=chat.last_retries,
+                    sandbox_input="",
+                ),
+                iteration,
+                request_time_ms,
+                str(exc),
+                assistant_content=chat.last_response or None,
+            )
+
         request_time_ms = (time.monotonic() - request_started) * 1000
-        tool_observations: list[str] = []
-
+        sandbox_input = generated.code
+        llm_output = generated.response
+        assistant_content = generated.response
         if generated.tool_calls:
-            chat.messages.append({
-                "role": "assistant",
-                "content": generated.response or None,
-                "tool_calls": generated.tool_calls,
-            })
+            llm_output = json.dumps(
+                {
+                    "response": generated.response,
+                    "tool_calls": generated.tool_calls,
+                },
+                ensure_ascii=False,
+            )
+            try:
+                sandbox_input = chat.tool_calls_to_code(generated.tool_calls)
+            except (TypeError, ValueError, json.JSONDecodeError) as exc:
+                return self._record_invalid_generation(
+                    chat,
+                    generated,
+                    iteration,
+                    request_time_ms,
+                    f"Could not convert native tool call: {exc}",
+                    assistant_content=(
+                        "I attempted a native tool call that is not available "
+                        "in this sandbox."
+                    ),
+                    llm_output=llm_output,
+                )
+            assistant_content = (
+                generated.response
+                or "I converted the native tool call into this Python code:\n"
+                f"```python\n{sandbox_input}\n```"
+            )
 
-            for call in generated.tool_calls:
-                function = call.get("function") or {}
-                if not isinstance(function, dict):
-                    function = {}
-                try:
-                    name = function["name"]
-                    arguments = function.get("arguments", "{}")
-                    if isinstance(arguments, str):
-                        arguments = json.loads(arguments)
-                    result = await client.call_tool(name, arguments)
-                    result_text = _mcp_result_text(result)
-                    if getattr(result, "is_error", False):
-                        result_text = f"Tool error: {result_text}"
-                except Exception as tool_exc:
-                    result = None
-                    name = function.get("name", "unknown")
-                    result_text = (
-                        f"Tool error: {type(tool_exc).__name__}: {tool_exc}. "
-                        "This tool call failed; do not repeat the same invalid "
-                        "arguments. Inspect the repository root and retry with "
-                        "an existing path."
-                    )
+        if not sandbox_input:
+            return self._record_invalid_generation(
+                chat,
+                generated,
+                iteration,
+                request_time_ms,
+                "The response did not contain executable Python code.",
+                assistant_content=assistant_content or None,
+                llm_output=llm_output,
+            )
 
-                chat.messages.append({
-                    "role": "tool",
-                    "tool_call_id": call.get("id", ""),
-                    "content": result_text,
-                })
-                tool_observations.append(f"{name}: {result_text}")
+        self.consecutive_generation_errors = 0
+        result = None
+        try:
+            result = self._run_sandbox(sandbox_input, remaining)
+            sandbox_output = result.stdout or ""
+            tool_names = [
+                tool["function"]["name"]
+                for tool in self.tools
+                if isinstance(tool.get("function"), dict)
+            ]
+            tool_list = "\n".join(tool_names)
+            if tool_list:
+                tool_list_end = sandbox_output.rfind(tool_list + "\n")
+                if tool_list_end >= 0:
+                    sandbox_output = sandbox_output[tool_list_end + len(tool_list) + 1:]
+            sandbox_stderr = result.stderr or ""
+            startup_marker = "Building sandbox image..."
+            if startup_marker in sandbox_stderr:
+                sandbox_stderr = sandbox_stderr.split(startup_marker, 1)[1]
+            if sandbox_stderr:
+                sandbox_output += (
+                    "\nSandbox stderr:\n" + sandbox_stderr
+                    if sandbox_output else sandbox_stderr
+                )
+            if result.returncode:
+                sandbox_output += (
+                    f"\nSandbox process exited with status {result.returncode}."
+                )
+        except subprocess.TimeoutExpired as exc:
+            sandbox_output = (
+                f"Sandbox execution exceeded the remaining task time "
+                f"({remaining:.1f}s): {exc}"
+            )
+        except OSError as exc:
+            sandbox_output = f"Could not start sandbox: {type(exc).__name__}: {exc}"
 
-                if name == "get_patch":
-                    if result is not None and not getattr(result, "is_error", False) and result_text and not result_text.startswith("git diff failed"):
-                        self.solution, self.completed, self.error = result_text, True, None
-                    else:
-                        self.error = result_text or "get_patch returned an empty patch"
-        else:
-            chat.messages.append({"role": "assistant", "content": generated.response})
-            chat.messages.append({
-                "role": "user",
-                "content": "Please use the available MCP function tools to inspect or change the repository. When done, call get_patch.",
-            })
-            tool_observations.append("Model response did not contain a tool call.")
+        if chat.code_extraction_warning:
+            sandbox_output = (
+                f"Code extraction note: {chat.code_extraction_warning}\n"
+                f"{sandbox_output}"
+            )
 
-        action_record = (
-            json.dumps(generated.tool_calls, ensure_ascii=False)
-            if generated.tool_calls
-            else generated.response or "No tool call returned by model"
-        )
+        chat.messages.append({"role": "assistant", "content": assistant_content})
+        chat.messages.append({
+            "role": "user",
+            "content": f"Sandbox observation:\n{sandbox_output}",
+        })
         self.record_step(
             chat,
             generated,
             iteration,
             request_time_ms,
-            "\n".join(tool_observations),
-            llm_output=generated.response or action_record,
-            sandbox_input=action_record,
+            sandbox_output,
+            llm_output=llm_output,
+            sandbox_input=sandbox_input,
         )
+
+        marker = "final_answer: "
+        answer_lines = (
+            [
+                line[len(marker):]
+                for line in result.stdout.splitlines()
+                if line.startswith(marker)
+            ]
+            if result is not None else []
+        )
+        if answer_lines:
+            encoded_answer = answer_lines[-1]
+            try:
+                answer = json.loads(encoded_answer)
+            except json.JSONDecodeError:
+                self.error = "Sandbox returned an invalid final_answer payload"
+                return True
+            if not isinstance(answer, str):
+                self.error = "Sandbox final_answer did not contain a patch string"
+                return True
+            if answer:
+                self.solution = answer
+                self.completed = True
+                self.error = None
+            else:
+                self.error = "Sandbox final_answer returned an empty patch"
         return self.completed or bool(self.error)
+
+    def _record_invalid_generation(
+        self,
+        chat: ChatApiSwe,
+        generated: LLmGenerationOutput,
+        iteration: int,
+        request_time_ms: float,
+        observation: str,
+        *,
+        assistant_content: str | None = None,
+        llm_output: str | None = None,
+    ) -> bool:
+        self.consecutive_generation_errors += 1
+        observation = (
+            f"{observation}\nReturn one complete Python code block and use "
+            "the available MCP functions as Python calls."
+        )
+        if assistant_content:
+            chat.messages.append({
+                "role": "assistant",
+                "content": assistant_content,
+            })
+
+        if self.consecutive_generation_errors >= self.MAX_CONSECUTIVE_GENERATION_ERRORS:
+            self.error = (
+                "Stopped after "
+                f"{self.consecutive_generation_errors} consecutive invalid "
+                f"model responses. Last error: {observation}"
+            )
+            observation = self.error
+
+        user_observation = f"Generation error: {observation}"
+        if (
+            assistant_content is None
+            and chat.messages
+            and chat.messages[-1].get("role") == "user"
+        ):
+            chat.messages[-1]["content"] += f"\n\n{user_observation}"
+        else:
+            chat.messages.append({
+                "role": "user",
+                "content": user_observation,
+            })
+        self.record_step(
+            chat,
+            generated,
+            iteration,
+            request_time_ms,
+            observation,
+            llm_output=llm_output,
+            sandbox_input="",
+        )
+        return bool(self.error)
+
+    def _run_sandbox(
+        self,
+        code: str,
+        remaining: float,
+    ) -> subprocess.CompletedProcess[str]:
+        config_path = PROJECT_ROOT / "student" / "sandbox_config.example.json"
+        sandbox_config = json.loads(config_path.read_text(encoding="utf-8"))
+        sandbox_config["max_execution_time_seconds"] = max(1, int(remaining))
+        sandbox_env = {
+            **os.environ,
+            "PYTHONUNBUFFERED": "1",
+            "TESTBED_PATH": str(self.testbed_path),
+            "SWEBENCH_IMAGE": self.question.docker_image,
+            "SWEBENCH_EVAL_SCRIPT": self.question.eval_script,
+        }
+
+        with tempfile.TemporaryDirectory(prefix="swe-sandbox-") as temp_dir:
+            task_config = Path(temp_dir) / "sandbox.json"
+            task_config.write_text(
+                json.dumps(sandbox_config),
+                encoding="utf-8",
+            )
+            return subprocess.run(
+                [
+                    sys.executable,
+                    "-c",
+                    "from sandbox.sandbox import main; main()",
+                    "--mcp-stdio",
+                    shlex.join([
+                        "python",
+                        str(PROJECT_ROOT / "mcp_tools_swebench.py"),
+                    ]),
+                    str(task_config),
+                ],
+                input=code,
+                capture_output=True,
+                text=True,
+                cwd=PROJECT_ROOT,
+                env=sandbox_env,
+                timeout=max(1, remaining) + 5,
+                check=False,
+            )
 
     async def finalize(self, client: Any) -> None:
         if self.completed:
@@ -368,7 +559,18 @@ class GenerateMbpp(Generate[MBPPTaskInput, ChatApiMbpp]):
             generated = chat.generate(timeout=remaining)
         except (NoneMessageError, NoCodeBlockFound) as exc:
             request_time_ms = (time.monotonic() - request_started) * 1000
-            self.error = str(exc)
+            if isinstance(exc, NoneMessageError):
+                self.error = (
+                    "The model returned no content. Return one non-empty "
+                    "Python code block containing the requested function. "
+                    f"Response details: {exc}"
+                )
+            else:
+                self.error = (
+                    "The response did not contain a non-empty Python code "
+                    "block. Return one complete Python code block containing "
+                    "the requested function."
+                )
             self.record_step(
                 chat,
                 LLmGenerationOutput(

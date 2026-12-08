@@ -1,0 +1,61 @@
+warning: `VIRTUAL_ENV=/home/mboutte/Documents/git/agent_smith/.venv` does not match the project environment path `/home/mboutte/Documents/git/agent_smith/moulinette/.venv` and will be ignored; use `--active` to target the active environment instead
+warning: `VIRTUAL_ENV=/home/mboutte/Documents/git/agent_smith/moulinette/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+
+
+╭──────────────────────────────────────────────────────────────────────────────╮
+│                                                                              │
+│                                                                              │
+│                         ▄▀▀ ▄▀█ █▀▀ ▀█▀ █▀▄▀█ █▀▀ █▀█                        │
+│                         █▀  █▀█ ▄▄█  █  █ ▀ █ █▄▄ █▀▀                        │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                FastMCP 4.1.8                                 │
+│                            https://gofastmcp.com                             │
+│                                                                              │
+│                  🖥  Server:      SWE tools, 4.1.8                            │
+│                  🚀 Deploy free: https://horizon.prefect.io                  │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭──────────────────────────────────────────────────────────────────────────────╮
+│                          🎉 Update available: 4.2.7                          │
+│                      Run: pip install --upgrade fastmcp                      │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+
+[12/07/26 15:44:05] INFO     Starting MCP server 'SWE tools'    transport.py:241
+                             with transport 'stdio'                             
+[12/07/26 15:44:58] Error calling tool 'search_code'                            
+                    ╭─────────── Traceback (most recent call last) ────────────╮
+                    │ /home/mboutte/Documents/git/agent_smith/student/.venv/li │
+                    │ b/python3.10/site-packages/fastmcp/server/server.py:1510 │
+                    │  in call_tool                                            │
+                    │                                                          │
+                    │ /home/mboutte/Documents/git/agent_smith/student/.venv/li │
+                    │ b/python3.10/site-packages/fastmcp/tools/base.py:452 in  │
+                    │ _run                                                     │
+                    │                                                          │
+                    │                 ... 16 frames hidden ...                 │
+                    │                                                          │
+                    │ /usr/lib/python3.10/sre_parse.py:444 in _parse_sub       │
+                    │                                                          │
+                    │    441 │   sourcematch = source.match                    │
+                    │    442 │   start = source.tell()                         │
+                    │    443 │   while True:                                   │
+                    │ ❱  444 │   │   itemsappend(_parse(source, state, verbose │
+                    │    445 │   │   │   │   │   │      not nested and not ite │
+                    │    446 │   │   if not sourcematch("|"):                  │
+                    │    447 │   │   │   break                                 │
+                    │                                                          │
+                    │ /usr/lib/python3.10/sre_parse.py:843 in _parse           │
+                    │                                                          │
+                    │    840 │   │   │   │   │   │      not (del_flags & SRE_F │
+                    │    841 │   │   │   p = _parse_sub(source, state, sub_ver │
+                    │    842 │   │   │   if not source.match(")"):             │
+                    │ ❱  843 │   │   │   │   raise source.error("missing ), un │
+                    │    844 │   │   │   │   │   │   │   │      source.tell()  │
+                    │    845 │   │   │   if group is not None:                 │
+                    │    846 │   │   │   │   state.closegroup(group, p)        │
+                    ╰──────────────────────────────────────────────────────────╯
+                    error: missing ), unterminated subpattern at position 10    
+Agent finished in 166.5s
