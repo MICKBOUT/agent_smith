@@ -1,0 +1,31 @@
+warning: `VIRTUAL_ENV=/home/mboutte/Documents/git/agent_smith/.venv` does not match the project environment path `/home/mboutte/Documents/git/agent_smith/moulinette/.venv` and will be ignored; use `--active` to target the active environment instead
+warning: `VIRTUAL_ENV=/home/mboutte/Documents/git/agent_smith/moulinette/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+
+
+╭──────────────────────────────────────────────────────────────────────────────╮
+│                                                                              │
+│                                                                              │
+│                         ▄▀▀ ▄▀█ █▀▀ ▀█▀ █▀▄▀█ █▀▀ █▀█                        │
+│                         █▀  █▀█ ▄▄█  █  █ ▀ █ █▄▄ █▀▀                        │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                FastMCP 4.1.8                                 │
+│                            https://gofastmcp.com                             │
+│                                                                              │
+│                  🖥  Server:      SWE tools, 4.1.8                            │
+│                  🚀 Deploy free: https://horizon.prefect.io                  │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭──────────────────────────────────────────────────────────────────────────────╮
+│                          🎉 Update available: 4.2.7                          │
+│                      Run: pip install --upgrade fastmcp                      │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+
+[12/07/26 15:39:38] INFO     Starting MCP server 'SWE tools'    transport.py:241
+                             with transport 'stdio'                             
+[94mError[0m UserProvider InternalServerError (HTTP 503): Error code: 503
+[94mError[0m Request target: model=gemini-3.8-flash, base_url=https://generativelanguage.googleapis.com/v1beta/openai/
+[94mError[0m API response body: [{'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}]
+Agent finished in 19.1s

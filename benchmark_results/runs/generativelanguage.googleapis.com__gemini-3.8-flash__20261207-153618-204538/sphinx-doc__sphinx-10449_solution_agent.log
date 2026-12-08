@@ -1,0 +1,98 @@
+warning: `VIRTUAL_ENV=/home/mboutte/Documents/git/agent_smith/.venv` does not match the project environment path `/home/mboutte/Documents/git/agent_smith/moulinette/.venv` and will be ignored; use `--active` to target the active environment instead
+warning: `VIRTUAL_ENV=/home/mboutte/Documents/git/agent_smith/moulinette/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+
+
+╭──────────────────────────────────────────────────────────────────────────────╮
+│                                                                              │
+│                                                                              │
+│                         ▄▀▀ ▄▀█ █▀▀ ▀█▀ █▀▄▀█ █▀▀ █▀█                        │
+│                         █▀  █▀█ ▄▄█  █  █ ▀ █ █▄▄ █▀▀                        │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                FastMCP 4.1.8                                 │
+│                            https://gofastmcp.com                             │
+│                                                                              │
+│                  🖥  Server:      SWE tools, 4.1.8                            │
+│                  🚀 Deploy free: https://horizon.prefect.io                  │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭──────────────────────────────────────────────────────────────────────────────╮
+│                          🎉 Update available: 4.2.7                          │
+│                      Run: pip install --upgrade fastmcp                      │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+
+[12/07/26 15:37:51] INFO     Starting MCP server 'SWE tools'    transport.py:241
+                             with transport 'stdio'                             
+[12/07/26 15:37:59] Error calling tool 'search_code'                            
+                    ╭─────────── Traceback (most recent call last) ────────────╮
+                    │ /home/mboutte/Documents/git/agent_smith/student/.venv/li │
+                    │ b/python3.10/site-packages/fastmcp/server/server.py:1510 │
+                    │  in call_tool                                            │
+                    │                                                          │
+                    │ /home/mboutte/Documents/git/agent_smith/student/.venv/li │
+                    │ b/python3.10/site-packages/fastmcp/tools/base.py:452 in  │
+                    │ _run                                                     │
+                    │                                                          │
+                    │                 ... 11 frames hidden ...                 │
+                    │                                                          │
+                    │ /home/mboutte/Documents/git/agent_smith/mcp_tools_sweben │
+                    │ ch.py:195 in search_code                                 │
+                    │                                                          │
+                    │   192 │   │   │   │   or fnmatch.fnmatch(path.name, file │
+                    │   193 │   │   │   ):                                     │
+                    │   194 │   │   │   │   with open(path, "r") as f:         │
+                    │ ❱ 195 │   │   │   │   │   for i, line in enumerate(f.rea │
+                    │   196 │   │   │   │   │   │   if re.search(pattern, line │
+                    │   197 │   │   │   │   │   │   │   absolute = path.resolv │
+                    │   198 │   │   │   │   │   │   │   matches += f"{absolute │
+                    │                                                          │
+                    │ /usr/lib/python3.10/codecs.py:322 in decode              │
+                    │                                                          │
+                    │    319 │   def decode(self, input, final=False):         │
+                    │    320 │   │   # decode input (taking the buffer into ac │
+                    │    321 │   │   data = self.buffer + input                │
+                    │ ❱  322 │   │   (result, consumed) = self._buffer_decode( │
+                    │    323 │   │   # keep undecoded input until the next cal │
+                    │    324 │   │   self.buffer = data[consumed:]             │
+                    │    325 │   │   return result                             │
+                    ╰──────────────────────────────────────────────────────────╯
+                    UnicodeDecodeError: 'utf-8' codec can't decode byte 0x89 in 
+                    position 0: invalid start byte                              
+[12/07/26 15:38:02] Error calling tool 'search_code'                            
+                    ╭─────────── Traceback (most recent call last) ────────────╮
+                    │ /home/mboutte/Documents/git/agent_smith/student/.venv/li │
+                    │ b/python3.10/site-packages/fastmcp/server/server.py:1510 │
+                    │  in call_tool                                            │
+                    │                                                          │
+                    │ /home/mboutte/Documents/git/agent_smith/student/.venv/li │
+                    │ b/python3.10/site-packages/fastmcp/tools/base.py:452 in  │
+                    │ _run                                                     │
+                    │                                                          │
+                    │                 ... 11 frames hidden ...                 │
+                    │                                                          │
+                    │ /home/mboutte/Documents/git/agent_smith/mcp_tools_sweben │
+                    │ ch.py:195 in search_code                                 │
+                    │                                                          │
+                    │   192 │   │   │   │   or fnmatch.fnmatch(path.name, file │
+                    │   193 │   │   │   ):                                     │
+                    │   194 │   │   │   │   with open(path, "r") as f:         │
+                    │ ❱ 195 │   │   │   │   │   for i, line in enumerate(f.rea │
+                    │   196 │   │   │   │   │   │   if re.search(pattern, line │
+                    │   197 │   │   │   │   │   │   │   absolute = path.resolv │
+                    │   198 │   │   │   │   │   │   │   matches += f"{absolute │
+                    │                                                          │
+                    │ /usr/lib/python3.10/codecs.py:322 in decode              │
+                    │                                                          │
+                    │    319 │   def decode(self, input, final=False):         │
+                    │    320 │   │   # decode input (taking the buffer into ac │
+                    │    321 │   │   data = self.buffer + input                │
+                    │ ❱  322 │   │   (result, consumed) = self._buffer_decode( │
+                    │    323 │   │   # keep undecoded input until the next cal │
+                    │    324 │   │   self.buffer = data[consumed:]             │
+                    │    325 │   │   return result                             │
+                    ╰──────────────────────────────────────────────────────────╯
+                    UnicodeDecodeError: 'utf-8' codec can't decode byte 0xd5 in 
+                    position 47: invalid continuation byte                      
+Agent finished in 100.2s
