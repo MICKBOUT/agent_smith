@@ -35,11 +35,25 @@ def send_mcp_request(mcp_sock, reader, request_ids, operation, **fields):
 
 def make_mcp_wrapper(tool_info: dict, mcp_sock: socket.socket, reader, request_ids):
     name = tool_info["name"]
+    parameter_names = list(
+        (tool_info.get("inputSchema") or {}).get("properties", {})
+    )
 
-    def wrapper(**kwargs):
+    def wrapper(*args, **kwargs):
+        if len(args) > len(parameter_names):
+            raise TypeError(
+                f"{name}() takes at most {len(parameter_names)} positional "
+                f"arguments ({len(args)} given)"
+            )
+        arguments = dict(zip(parameter_names, args))
+        duplicate_arguments = arguments.keys() & kwargs.keys()
+        if duplicate_arguments:
+            names = ", ".join(sorted(duplicate_arguments))
+            raise TypeError(f"{name}() got multiple values for {names}")
+        arguments.update(kwargs)
         return send_mcp_request(
             mcp_sock, reader, request_ids, "tool",
-            tool=name, arguments=kwargs,
+            tool=name, arguments=arguments,
         )
 
     wrapper.__name__ = name

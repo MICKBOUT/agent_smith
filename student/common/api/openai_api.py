@@ -21,7 +21,8 @@ from common.config import Provider
 class ChatApi(ABC):
     MAX_INPUT_TOKENS = 10000
     MAX_OUTPUT_TOKENS = 10000
-    INTERNAL_SERVER_ERROR_RETRIES = 3
+    # Leave headroom for providers that report slightly more tokens than requested.
+    OUTPUT_TOKEN_SAFETY_MARGIN = 32
     llm_provider: Provider
     messages: list[dict[str, Any]]
 
@@ -33,7 +34,7 @@ class ChatApi(ABC):
     ):
         self.llm_provider = llm_provider
         self._set_question(question)
-        self._set_tools(tools)
+        self.tools = tools
         self.api_keys = getAPIkeys(llm_provider)
         self.api_key_index = 0
         self.total_requests = 0
@@ -41,9 +42,6 @@ class ChatApi(ABC):
         self.last_input_tokens = 0
         self.last_output_tokens = 0
         self.last_retries = 0
-
-    def _set_tools(self, tools: Optional[list[dict[str, Any]]]) -> None:
-        self.tools = tools
 
     @abstractmethod
     def _set_question(self, question: Any) -> None:
@@ -66,11 +64,6 @@ class ChatApi(ABC):
             max_retries=0,
             timeout=timeout
         )
-
-    def print_models(self, client: openai.OpenAI) -> None:
-        models = [m.id for m in client.models.list()]
-        for model in models:
-            print(model)
 
     def _count_message_tokens(self, messages: list[dict[str, str]]) -> int:
         try:
@@ -128,15 +121,15 @@ class ChatApi(ABC):
 
     def _generate_once(self, client: openai.OpenAI) -> LLmGenerationOutput:
         try:
-            request_messages = self._get_request_messages()
             remaining_output = self.MAX_OUTPUT_TOKENS - self.total_output_tokens
-            if remaining_output <= 0:
+            if remaining_output <= self.OUTPUT_TOKEN_SAFETY_MARGIN:
                 raise ValueError("Cumulative output token limit reached")
+            request_messages = self._get_request_messages()
             request: dict[str, Any] = dict(
                 model=self.llm_provider.MODEL_NAME,
                 messages=cast(list[openai.types.chat.ChatCompletionMessageParam], request_messages),
                 stop=["<end_code>"],
-                max_tokens=remaining_output,
+                max_tokens=remaining_output - self.OUTPUT_TOKEN_SAFETY_MARGIN,
                 temperature=DEFAULT_TEMPERATURE,
             )
             if self.tools:
@@ -220,7 +213,6 @@ class ChatApi(ABC):
                 detail = getattr(getattr(e, "response", None), "text", None)
             print(
                 LOGTAG,
-                self.llm_provider.NAME,
                 f"{type(e).__name__} (HTTP {e.status_code}): {e}",
                 flush=True,
             )

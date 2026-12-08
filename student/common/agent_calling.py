@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from common.generate import GenerateMbpp, GenerateSwe
 
-from common.config import UserProvider, Provider, ERRORTAG
+from common.config import Provider, ERRORTAG
 from common.models import SolutionOutput
 from common.utils import load_mbpp_question, load_swe_question, getAPIkey
 from sandbox.swebench_repo import load_swebench_repository
@@ -37,7 +37,7 @@ def _failed_solution(task_id: str, benchmark: str, error: Exception) -> Solution
 class AgentCalling:
     @staticmethod
     def check_user_apikey(provider_url: str, model_name: str) -> Provider:
-        provider = UserProvider(provider_url, model_name)
+        provider = Provider(provider_url, model_name)
         try:
             getAPIkey(provider)
         except ValueError as exc:
@@ -45,9 +45,6 @@ class AgentCalling:
                 f"No API key found for {provider_url}. Set API_KEYS or API_KEY."
             ) from exc
         return provider
-
-    def _getUserModel(self, model_name: str, provider_url: str) -> Provider:
-        return self.check_user_apikey(provider_url, model_name)
 
     def agent_mbpp(
         self,
@@ -64,7 +61,7 @@ class AgentCalling:
             return
 
         try:
-            provider = self._getUserModel(model_name, provider_url)
+            provider = self.check_user_apikey(provider_url, model_name)
         except ValueError as exc:
             print(f"{ERRORTAG} {exc}")
             _write_solution(_failed_solution(str(question.task_id), "mbpp", exc), output)
@@ -87,7 +84,7 @@ class AgentCalling:
             return
 
         try:
-            provider = self._getUserModel(model_name, provider_url)
+            provider = self.check_user_apikey(provider_url, model_name)
             with load_swebench_repository(question.docker_image) as testbed_path:
                 solution = asyncio.run(
                     GenerateSwe(question, testbed_path).run(provider)

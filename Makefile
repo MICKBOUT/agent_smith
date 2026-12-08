@@ -6,8 +6,7 @@ MYPY_EXCLUDE	= --exclude '(^|/)(\.venv|\.dev|moulinette)(/|$$)'
 
 SRC		= student
 CACHE	= cache
-# MODEL_NAME ?= google/gemma-4-31b-it
-MODEL_NAME ?= qwen/qwen3.7-flash
+MODEL_NAME ?= google/gemma-4-31b-it
 PROVIDER_URL ?= "https://openrouter.ai/api/v1"
 # MODEL_NAME ?= gemini-3.5-flash-lite
 # PROVIDER_URL ?= "https://generativelanguage.googleapis.com/v1beta/openai/"
