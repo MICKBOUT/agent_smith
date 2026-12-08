@@ -1,9 +1,9 @@
 import json
+import os
 import socket
 import subprocess
-import tempfile
 import sys
-
+import tempfile
 from pathlib import Path
 from uuid import uuid4
 
@@ -19,51 +19,44 @@ MCP_SOCKET = "/run/sandbox-control/mcp.sock"
 
 
 class Container:
-    """
-    Class for executing python code in an isolated
-    environnement with docker
-    """
+    """Build and manage the Docker container used to run sandbox code."""
 
     MSG = "\033[34mBuilding sandbox image...\033[0m"
 
-    def __init__(self, **kwargs) -> None:
-        """First build of the container"""
-        self.kwargs = kwargs
+    def __init__(self, quiet: bool = False) -> None:
+        """Build the sandbox image once for this manager."""
+        self.quiet = quiet
         build_dir = Path(__file__).resolve().parent / "build_context"
 
-        if self.kwargs.get("quiet") is True:
-            subprocess.run(
-                ["docker", "build", "--quiet", "--tag", IMAGE_NAME, str(build_dir)],
-                check=True,
-                stdout=subprocess.DEVNULL
-            )
-        else:
-            subprocess.run(
-                ["docker", "build", "--quiet", "--tag", IMAGE_NAME, str(build_dir)],
-                check=True
-            )
+        if not self.quiet:
+            print(self.MSG, file=sys.stderr)
+        subprocess.run(
+            ["docker", "build", "--quiet", "--tag", IMAGE_NAME, str(build_dir)],
+            check=True,
+            stdout=subprocess.DEVNULL if self.quiet else None,
+        )
 
-    def run(self, args: list[str], timeout: int,
-            max_memory: int, code: str,
-            allowed_directories: list[str]) -> subprocess.CompletedProcess:
-        """
-        execute a single bloc of python code in an isolated
-        environnment.
+    def run(
+        self,
+        args: list[str],
+        timeout: int,
+        max_memory: int,
+        code: str,
+        allowed_directories: list[str],
+    ) -> subprocess.CompletedProcess:
+        """Run one code block in an isolated container.
 
         Args:
             args: list of arguments for the child process.
-            timeout: the timout limit for the process.
-            max_memory: limit of memory which can be allocate.
+            timeout: Maximum run time in seconds.
+            max_memory: Memory limit in megabytes.
             code: the code to be executed.
-            allowed_directories: host directories to mount read-only.
+            allowed_directories: paths the sandbox may access. The task
+                workspace is mounted read-write; other allowed paths use tmpfs.
 
         Returns:
-            CompletedProcess: the result of the process.
+            The subprocess result, including the captured final answer.
         """
-
-        # stdout is reserved for MCP JSON-RPC when called by the MCP server.
-        if self.kwargs.get("quiet") is not True:
-            print(self.MSG, file=sys.stderr)
 
         directory_mounts = self._allowed_directory_mounts(allowed_directories)
 
@@ -80,6 +73,8 @@ class Container:
                 "--rm",
                 "--name", container_name,
                 "--interactive",
+                "--read-only",
+                "--env", "PYTHONDONTWRITEBYTECODE=1",
                 f"--memory={max_memory}m", f"--memory-swap={max_memory}m",
                 "--network=none",
                 "--mount",
@@ -90,6 +85,7 @@ class Container:
                 [
                     IMAGE_NAME, "python", "worker.py", *args,
                     FINAL_ANSWER_SOCKET, str(max_memory),
+                    json.dumps(allowed_directories),
                 ]
             )
             try:
@@ -135,7 +131,7 @@ class Container:
         Returns:
             the process with the name of the container.
 
-        Raises
+        Raises:
             ValueError: if the memory_mb value zero or negative.
             SandboxError: allowed directories errors.
         """
@@ -148,12 +144,14 @@ class Container:
         container_name = f"agent-smith-repl-{uuid4().hex[:12]}"
         command = [
             "docker", "run",
-            "--rm",  # delete instant the old container.
+            "--rm",  # Remove the container when it exits.
             "--name", container_name,
+            "--read-only",
             "--memory", f"{memory_mb}m",
-            "--memory-swap", f"{memory_mb}m",  # the limit of swap + memory !!!!
+            "--memory-swap", f"{memory_mb}m",
+            # Match the memory and swap limits to prevent extra swap use.
             "--network=none",
-            "--pids-limit", "64",  # to avoid fork bomb
+            "--pids-limit", "64",  # Limit the number of child processes.
             "--env", "PYTHONDONTWRITEBYTECODE=1",
             "--mount",
             (
@@ -167,12 +165,9 @@ class Container:
         command.extend(
             [
                 IMAGE_NAME, "python", "-B", "-u", "worker.py", *args,
-                str(memory_mb),
+                str(memory_mb), json.dumps(allowed_directories),
             ]
         )
-
-        if self.kwargs.get("quiet") is not True:
-            print(self.MSG, file=sys.stderr)
 
         process = subprocess.Popen(
             command,
@@ -182,33 +177,43 @@ class Container:
 
     @staticmethod
     def _allowed_directory_mounts(allowed_directories: list[str]) -> list[str]:
-        """Build read-only Docker bind mounts for existing host directories."""
+        """Mount only configured paths, bridging /testbed to the task checkout."""
         mounts = []
+        testbed_mounted = False
         for directory in allowed_directories:
-            if directory == "/testbed":
-                continue
-            configured_directory = Path(directory).expanduser()
-            if not configured_directory.is_absolute():
+            configured_directory = Path(directory)
+            if (
+                not configured_directory.is_absolute()
+                or configured_directory == Path("/")
+                or ".." in configured_directory.parts
+            ):
                 raise SandboxError(
-                    f"Allowed directory must be absolute: {directory}"
+                    f"Allowed directory must be an absolute non-root path: {directory}"
                 )
-
-            host_directory = configured_directory.resolve()
-            if not host_directory.is_dir():
-                raise SandboxError(
-                    f"Allowed directory does not exist: {directory}"
-                )
-
-            mounts.extend(
-                [
-                    "--mount",
-                    (
-                        "type=bind,"
-                        f"source={host_directory},"
-                        f"target={host_directory},readonly"
-                    ),
-                ]
+            is_testbed_path = (
+                configured_directory == Path("/testbed")
+                or Path("/testbed") in configured_directory.parents
             )
+            if is_testbed_path:
+                if testbed_mounted:
+                    continue
+                host_directory = Path(
+                    os.environ.get("TESTBED_PATH", os.getcwd())
+                ).resolve()
+                if not host_directory.is_dir():
+                    raise SandboxError(
+                        f"Task workspace does not exist: {host_directory}"
+                    )
+                mounts.extend([
+                    "--mount",
+                    f"type=bind,source={host_directory},target=/testbed",
+                ])
+                testbed_mounted = True
+            else:
+                mounts.extend([
+                    "--tmpfs",
+                    f"{configured_directory}:rw,nosuid,nodev,noexec,size=64m,mode=1777",
+                ])
         return mounts
 
     @staticmethod
@@ -222,8 +227,8 @@ class Container:
 
         Args:
             process: the process to be stopped
-            container_name the name of the container to be stopped.
-            force: force flag
+            container_name: Name of the container to stop.
+            force: Remove it without first waiting for normal exit.
         """
         if process.poll() is None and not force:
             try:
