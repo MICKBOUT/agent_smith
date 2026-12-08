@@ -309,7 +309,10 @@ def get_patch() -> str:
     Returns:
         The complete diff, or a readable error if git diff failed.
     """
-    stdout, stderr, returncode = run_command("git --no-pager diff HEAD --", str(WORKDIR))
+    stdout, stderr, returncode = run_command(
+        "git -c core.fileMode=false --no-pager diff HEAD --",
+        str(WORKDIR),
+    )
     if returncode:
         return f"git diff failed ({returncode}): {stderr}"
     return stdout
