@@ -37,10 +37,10 @@ def run_tests(code: str, test_list: list[str]) -> str:
         if result.returncode != 0:
             raise SandboxError(result.stderr)
 
-    except SandboxError:
+    except SandboxError as exc:
         return json.dumps({
             "success": False,
-            "output": result.stderr if result else "SandBoxtime out",
+            "output": result.stderr if result else str(exc),
             "final_answer": None
         })
 

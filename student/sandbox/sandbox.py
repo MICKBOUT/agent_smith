@@ -1,55 +1,115 @@
-"""
-#  todo man exposed in the sandbox.
-"""
+"""Interactive Docker sandbox with optional MCP connections."""
 
-import sys
-import json
-import subprocess
-import codeop
-import readline  # noqa, for better input, do not delete
-import socket
-import select
-import time
 import argparse
-import tempfile
-import uuid
-import signal
 import asyncio
+import codeop
+import json
 import os
-
+import readline  # noqa: needed for interactive input history
+import select
 import shlex
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import uuid
 from pathlib import Path
 from urllib.parse import urlparse
+
 
 from common.models import SandboxError, SandboxConfig
 
 from .docker_init import Container, CONTROL_SOCKET, FINAL_ANSWER_SOCKET, MCP_SOCKET
-from .sandbox_loader import load_python_file, load_json_template
+from .sandbox_loader import load_json_template
 
 from fastmcp import Client
 from fastmcp.client.transports import StdioTransport
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+MCP_OUTPUT_LIMIT = 20_000
+
+
+def _jsonable(value):
+    if hasattr(value, "model_dump"):
+        return value.model_dump(mode="json")
+    if isinstance(value, list):
+        return [_jsonable(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _jsonable(item) for key, item in value.items()}
+    return value
+
+
+def _limit_mcp_output(value):
+    serialized = json.dumps(_jsonable(value), ensure_ascii=False, default=str)
+    if len(serialized) <= MCP_OUTPUT_LIMIT:
+        return _jsonable(value)
+    omitted = len(serialized) - MCP_OUTPUT_LIMIT
+    return (
+        serialized[:MCP_OUTPUT_LIMIT]
+        + f"\n[TRUNCATED: MCP output exceeded {MCP_OUTPUT_LIMIT} characters; "
+        f"{omitted} characters omitted.]"
+    )
+
+
+def _build_sandbox_manual(tools, resources, resource_templates, prompts) -> str:
+    lines = ["Connected MCP server manual:", "Tools:"]
+    for tool in tools:
+        lines.append(
+            f"- {tool.name}: {tool.description or ''}; parameters: "
+            f"{json.dumps(_jsonable(tool.input_schema), ensure_ascii=False)}"
+        )
+    lines.append("Resources (read with read_mcp_resource(uri)):")
+    for resource in resources:
+        info = _jsonable(resource)
+        lines.append(
+            f"- {info.get('name', '')} ({info.get('uri', '')}): "
+            f"{info.get('description', '')}"
+        )
+    lines.append("Resource templates (read a concrete URI with read_mcp_resource(uri)):")
+    for template in resource_templates:
+        info = _jsonable(template)
+        lines.append(
+            f"- {info.get('name', '')} ({info.get('uriTemplate', '')}): "
+            f"{info.get('description', '')}"
+        )
+    lines.append("Prompts (retrieve with get_mcp_prompt(name, arguments={...})):")
+    for prompt in prompts:
+        info = _jsonable(prompt)
+        lines.append(
+            f"- {info.get('name', '')}: {info.get('description', '')}; "
+            f"arguments: {json.dumps(info.get('arguments', []), ensure_ascii=False)}"
+        )
+    return "\n".join(lines)
 
 
 class Mode:
     def __init__(self, mode: str, value: str):
         self.mode: str = mode.upper()
         if self.mode == "STDIO":
-            self.value = shlex.split(value)
-            if self.value[0] not in ["python", "python3"]:
+            command = shlex.split(value)
+            if not command or command[0] not in {"python", "python3"}:
                 raise ValueError(
                     "command must use a valid python interpreter."
                 )
 
-            transport_args = {
-                "command": sys.executable,
-                "args": self.value[1:],
-            }
+            server_args = command[1:]
+            if server_args:
+                server_script = Path(server_args[0])
+                root_script = PROJECT_ROOT / server_script
+                if (
+                    not server_script.is_absolute()
+                    and not server_script.exists()
+                    and root_script.is_file()
+                ):
+                    server_args[0] = str(root_script)
+            transport_args = {"command": sys.executable, "args": server_args}
             testbed_path = os.environ.get("TESTBED_PATH")
             if testbed_path:
                 transport_args["env"] = os.environ.copy()
             self.transport = StdioTransport(**transport_args)
         else:
-            self.value: list[str] = [value]
             self.transport = value
 
 
@@ -68,23 +128,30 @@ class Sandbox:
         " (__  ) /_/ / / / / /_/ / /_/ / /_/ />  <  ",
         "/____/\__,_/_/ /_/\__,_/_.___/\____/_/|_|  ",
         "                                           "
-    ) # todo: choose an ascii logo.
+    )
 
     LOGO = "\n".join(LOGO)
 
-    def __init__(self, config: SandboxConfig, mode: Mode | None = None, **kwargs) -> None:
+    def __init__(
+        self,
+        config: SandboxConfig,
+        mode: Mode | None = None,
+        quiet: bool = False,
+    ) -> None:
         """
         init the config and init the container.
 
         Args:
             config: The sandbox config.
         """
-        self.quiet = kwargs.get("quiet", False)
-        if self.quiet not in [True, False]:
-            self.quiet = False
+        self.quiet = quiet
 
         self.mode = mode
         self.tools = []
+        self.resources = []
+        self.resource_templates = []
+        self.prompts = []
+        self.sandbox_manual = _build_sandbox_manual([], [], [], [])
 
         if not self.quiet:
             print(self.LOGO, file=sys.stderr)
@@ -102,20 +169,36 @@ class Sandbox:
         self.container = Container(quiet=self.quiet)
 
     async def setup_tools(self, client: Client | None) -> None:
-        """Discover the connected server's tools for the REPL namespace."""
-        self.tools = await client.list_tools() if client is not None else []
+        """Discover the connected server's tools, resources, and prompts."""
+        if client is None:
+            self.tools = []
+            self.resources = []
+            self.resource_templates = []
+            self.prompts = []
+            self.sandbox_manual = _build_sandbox_manual([], [], [], [])
+            return
 
-    def print_tools(self):
-        if self.tools is None:
-            print("None")
-            return None
+        self.tools = await client.list_tools()
+        for attribute, method_name in (
+            ("resources", "list_resources"),
+            ("resource_templates", "list_resource_templates"),
+            ("prompts", "list_prompts"),
+        ):
+            try:
+                setattr(self, attribute, await getattr(client, method_name)())
+            except Exception:
+                # MCP servers may implement tools without resources or prompts.
+                setattr(self, attribute, [])
+        self.sandbox_manual = _build_sandbox_manual(
+            self.tools, self.resources, self.resource_templates, self.prompts
+        )
+
+    def print_tools(self) -> None:
         for tool in self.tools:
             print(tool.name)
 
     async def repl(self, mcp_client: Client | None = None) -> None:
-        """
-        launch an interactive sandboxed REPL.
-        """
+        """Launch an interactive sandboxed REPL."""
         temporary_directory = tempfile.TemporaryDirectory(
             prefix="sandbox-control-"
         )
@@ -208,7 +291,13 @@ class Sandbox:
                         "inputSchema": tool.input_schema,
                     }
                     for tool in self.tools
-                ]
+                ],
+                "resources": [_jsonable(item) for item in self.resources],
+                "resource_templates": [
+                    _jsonable(item) for item in self.resource_templates
+                ],
+                "prompts": [_jsonable(item) for item in self.prompts],
+                "manual": self.sandbox_manual,
             }
             mcp_conn.sendall((json.dumps(tools_payload) + "\n").encode("utf-8"))
 
@@ -329,6 +418,15 @@ class Sandbox:
         """
         runtime = time.monotonic()
         while True:
+            if time.monotonic() - runtime > self.timeout:
+                self.container.stop_interactive(
+                    worker, container_name, force=True
+                )
+                raise SandboxError(
+                    f"Execution timed out after {self.timeout}s; "
+                    "output shown above is partial."
+                )
+
             readable, _, _ = select.select([control, mcp_conn], [], [], 0.1)
 
             if mcp_conn in readable:
@@ -336,20 +434,15 @@ class Sandbox:
                 if not request_line:
                     raise RuntimeError("Sandbox worker closed its MCP socket.")
                 request = json.loads(request_line)
+                tool_started = time.monotonic()
                 response = await self._call_mcp_tool(mcp_client, request)
+                runtime += time.monotonic() - tool_started
                 mcp_conn.sendall(
                     (json.dumps(response, default=str) + "\n").encode("utf-8")
                 )
                 continue
 
             if control not in readable:
-                if time.monotonic() - runtime > self.timeout:
-                    self.container.stop_interactive(
-                        worker,
-                        container_name,
-                        force=True,
-                    )
-                    raise SandboxError("TimeoutExpired!")
                 if worker.poll() is not None:
                     print("Worker stopped.", file=sys.stderr)
                     raise RuntimeError("Sandbox worker stopped.")
@@ -367,27 +460,41 @@ class Sandbox:
 
     @staticmethod
     async def _call_mcp_tool(client: Client | None, request: dict) -> dict:
-        """Call one MCP tool and return a small JSON-safe response to the worker."""
+        """Bridge a tool, resource, or prompt request to the MCP client."""
         request_id = request.get("id")
         try:
             if client is None:
                 raise RuntimeError("No MCP server is connected.")
-            result = await client.call_tool(
-                request["tool"], request.get("arguments", {})
-            )
-            if getattr(result, "is_error", False):
-                raise RuntimeError(str(result))
-            value = getattr(result, "data", None)
-            if value is None:
-                value = getattr(result, "structuredContent", None)
-            if value is None:
-                blocks = getattr(result, "content", []) or []
-                texts = [
-                    block.text for block in blocks
-                    if isinstance(getattr(block, "text", None), str)
-                ]
-                value = "\n".join(texts)
-            return {"id": request_id, "ok": True, "result": value}
+            operation = request.get("operation", "tool")
+            if operation == "tool":
+                result = await client.call_tool(
+                    request["tool"], request.get("arguments", {})
+                )
+                if getattr(result, "is_error", False):
+                    raise RuntimeError(str(result))
+                value = getattr(result, "data", None)
+                if value is None:
+                    value = getattr(result, "structuredContent", None)
+                if value is None:
+                    blocks = getattr(result, "content", []) or []
+                    value = "\n".join(
+                        block.text for block in blocks
+                        if isinstance(getattr(block, "text", None), str)
+                    )
+            elif operation == "read_resource":
+                value = await client.read_resource(request["uri"])
+            elif operation == "get_prompt":
+                value = await client.get_prompt(
+                    request["name"], request.get("arguments", {})
+                )
+            else:
+                raise ValueError(f"Unknown MCP operation: {operation}")
+
+            return {
+                "id": request_id,
+                "ok": True,
+                "result": _limit_mcp_output(value),
+            }
         except Exception as exc:
             return {
                 "id": request_id,
@@ -397,7 +504,7 @@ class Sandbox:
 
     def execute(self, code: str) -> subprocess.CalledProcessError | subprocess.CompletedProcess:
         """
-        Execute code in a sandboxed python environnement.
+        Execute code in a sandboxed Python environment.
 
         Args:
             code: The python code to be executed.
@@ -418,24 +525,31 @@ class Sandbox:
                 self.allowed_directories,
             )
 
-        except subprocess.TimeoutExpired:
-            raise SandboxError("TimeoutExpired!")
+        except subprocess.TimeoutExpired as err:
+            def partial_output(value: str | bytes | None) -> str:
+                if isinstance(value, bytes):
+                    return value.decode("utf-8", errors="replace")
+                return value or ""
+
+            stdout = partial_output(err.stdout)
+            stderr = partial_output(err.stderr)
+            message = f"Execution timed out after {self.timeout}s; output is partial."
+            if stdout:
+                message += f"\nPartial stdout:\n{stdout}"
+            if stderr:
+                message += f"\nPartial stderr:\n{stderr}"
+            raise SandboxError(message) from err
         except subprocess.CalledProcessError as err:
             return err
 
         return result
 
-#  todo change docs and type hints
-def parse_args() -> tuple[SandboxConfig, str | None] | None:
-    """
-    parser with argparse to load a config template file.
+def parse_args() -> tuple[SandboxConfig, Mode | None]:
+    """Parse the optional config file and MCP connection options.
 
     Returns:
-        tuple[SandboxConfig, str]: The loaded model or default model
-        with the python code to be executed.
-        None: if any error has occured.
+        A sandbox configuration and optional MCP connection mode.
     """
-    mode = None
     parser = argparse.ArgumentParser(
         description="CLI tool for sandbox"
     )
@@ -445,14 +559,7 @@ def parse_args() -> tuple[SandboxConfig, str | None] | None:
         nargs="?",
         type=Path,
         default=None,
-        help="path of the sandbox config tempate (json file)"
-    )
-
-    parser.add_argument(
-        "-e", "--execute",
-        type=Path,
-        default=None,
-        help="Execute a single python file."
+        help="path to the sandbox configuration JSON file"
     )
 
     parser.add_argument(
@@ -468,47 +575,32 @@ def parse_args() -> tuple[SandboxConfig, str | None] | None:
         help="Allow to run sandbox with MBPP tools. (http)"
     )
 
-    model = None
-    code = None
     args = parser.parse_args()
 
     if args.mcp_server is not None and args.mcp_stdio is not None:
         raise SandboxError("You can't use stdio + http mode for MCP!")
 
+    mode = None
     if args.mcp_server is not None:
         if not bool(urlparse(args.mcp_server).netloc):
             raise ValueError(f"{args.mcp_server} is not valid for mcp server!")
-        else:
-            mode = Mode("SERVER", args.mcp_server)
+        mode = Mode("SERVER", args.mcp_server)
 
     if args.mcp_stdio is not None:
-        try:
-            filename = Path(args.mcp_stdio.split(" ")[-1])
-        except Exception:
-            raise ValueError(f"{filename} is not a valid file!")
-        else:
-            mode = Mode("STDIO", args.mcp_stdio)
-
-    if args.execute is not None:
-        code = load_python_file(args.execute)
-        if code is None:
-            return None
-        print(f"Running {args.execute} with sandbox...")
+        mode = Mode("STDIO", args.mcp_stdio)
 
     if args.template:
         print(f"Loading {args.template}...")
-        model = load_json_template(args.template)
-    else:
-        if code is None:
-            print("Running sandbox's REPL with default config.")
-
-    if model is not None:
-        return model, code, mode
+        config = load_json_template(args.template)
+        if config is not None:
+            return config, mode
 
     if args.template:
         print("Fallback with default config")
+    else:
+        print("Running sandbox's REPL with default config.")
 
-    return SandboxConfig(), code, mode
+    return SandboxConfig(), mode
 
 
 async def async_main() -> None:
@@ -519,38 +611,20 @@ async def async_main() -> None:
         print(err)
         return
 
-    if args is None:
-        return
-
-    config, code, mode = args
+    config, mode = args
     sandbox = Sandbox(config, mode)
-    if code is None:
-        try:
-            if mode is None:
-                await sandbox.setup_tools(None)
-                sandbox.print_tools()
-                await sandbox.repl()
-            else:
-                async with Client(mode.transport) as mcp_client:
-                    await sandbox.setup_tools(mcp_client)
-                    sandbox.print_tools()
-                    await sandbox.repl(mcp_client)
-        except Exception as e:
-            print(e)
-    else:
-        await sandbox.setup_tools(None)
-        sandbox.print_tools()
-        try:
-            result = sandbox.execute(code)
-        except SandboxError as e:
-            print(e)
+    try:
+        if mode is None:
+            await sandbox.setup_tools(None)
+            sandbox.print_tools()
+            await sandbox.repl()
         else:
-            if result.stdout:
-                print(result.stdout)
-            if result.stderr:
-                print(result.stderr)
-
-            print(f"Code executed with exit code {result.returncode}.")
+            async with Client(mode.transport) as mcp_client:
+                await sandbox.setup_tools(mcp_client)
+                sandbox.print_tools()
+                await sandbox.repl(mcp_client)
+    except Exception as e:
+        print(e)
 
 
 def main():

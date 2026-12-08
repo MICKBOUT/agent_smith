@@ -1,5 +1,7 @@
+import builtins as python_builtins
 import json
 import socket
+from pathlib import Path
 from typing import Any, Callable
 
 Builtins = dict[str, object]
@@ -56,7 +58,15 @@ def create_safe_import(authorized_imports: list[str]) -> Callable:
         if level != 0:
             raise SandboxError("Relative imports are forbidden")
 
-        if name not in authorized_imports:
+        is_authorized = any(
+            name == allowed_module
+            or (
+                allowed_module.endswith(".*")
+                and name.startswith(allowed_module[:-1])
+            )
+            for allowed_module in authorized_imports
+        )
+        if not is_authorized:
             raise SandboxError(
                 f"Import of module '{name}' is not allowed!"
             )
@@ -72,10 +82,39 @@ def create_safe_import(authorized_imports: list[str]) -> Callable:
     return safe_import
 
 
+def create_safe_open(allowed_directories: list[str]) -> Callable:
+    """Return an open() wrapper that confines paths to configured directories."""
+    roots = tuple(Path(directory).resolve() for directory in allowed_directories)
+
+    def safe_open(
+        file,
+        mode="r",
+        buffering=-1,
+        encoding=None,
+        errors=None,
+        newline=None,
+        closefd=True,
+        opener=None,
+    ):
+        if isinstance(file, int) or opener is not None:
+            raise PermissionError("File descriptors and custom openers are forbidden")
+
+        path = Path(file).resolve()
+        if not any(path == root or root in path.parents for root in roots):
+            raise PermissionError(f"File access is not allowed: {file}")
+
+        return python_builtins.open(
+            path, mode, buffering, encoding, errors, newline, closefd
+        )
+
+    return safe_open
+
+
 def get_new_namespace(
     authorized_imports: list[str],
     final_answer_socket: str | None = None,
     exit_after_final_answer: bool = True,
+    allowed_directories: list[str] | None = None,
 ) -> NameSpace:
     """
     Build a restricted namespace.
@@ -93,6 +132,7 @@ def get_new_namespace(
         TypeError: if args validation fails.
     """
     builtins = SafeBuiltins.all.copy()
+    builtins["open"] = create_safe_open(allowed_directories or [])
 
     def submit_final_answer(answer: str) -> None:
         if not isinstance(answer, str):

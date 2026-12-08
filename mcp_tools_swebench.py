@@ -1,7 +1,9 @@
 from pathlib import Path
 from fastmcp import FastMCP
 from itertools import islice
+from sandbox.docker_init import IMAGE_NAME as SANDBOX_IMAGE_NAME
 
+import ast
 import json
 import fnmatch
 import re
@@ -12,9 +14,7 @@ import shlex
 
 mcp = FastMCP("SWE tools")
 
-raw_workdir = os.environ.get("TESTBED_PATH")
-if raw_workdir is None:
-    raise OSError("TESTBED_PATH var not found!")
+raw_workdir = os.environ.get("TESTBED_PATH") or os.getcwd()
 WORKDIR = Path(raw_workdir).resolve()
 if not WORKDIR.is_dir():
     raise NotADirectoryError(f"TESTBED_PATH is not a directory: {WORKDIR}")
@@ -38,6 +38,8 @@ def validate_mcp_paths(path_str: str, file: bool = True) -> Path:
     """
 
     requested_path = Path(path_str)
+    if ".." in requested_path.parts:
+        raise ValueError("Parent-directory traversal is not allowed")
     if requested_path.is_absolute():
         try:
             requested_path = WORKDIR / requested_path.relative_to(Path("/testbed"))
@@ -133,6 +135,16 @@ def edit_file(filepath: str, old_str: str, new_str: str) -> str:
 
     new_content = content.replace(old_str, new_str, 1)
     path_file.write_text(new_content, encoding="utf-8")
+    if path_file.suffix == ".py":
+        try:
+            ast.parse(new_content, filename=str(path_file))
+        except SyntaxError as exc:
+            return (
+                f"Updated {filepath}, but the file has a Python syntax error at "
+                f"line {exc.lineno}: {exc.msg}. Fix this before running tests."
+            )
+        return f"Updated {filepath}; Python syntax is valid."
+
     return f"Updated {filepath}."
 
 
@@ -247,12 +259,6 @@ def run_command(command: str, workdir: str) -> tuple[str, str, int]:
             container_id,
             "bash", "-lc", command,
         ]
-        result = subprocess.run(
-            docker_command,
-            capture_output=True,
-            text=True,
-            timeout=600,
-        )
     elif image:
         docker_command = [
             "docker", "run", "--rm",
@@ -260,20 +266,24 @@ def run_command(command: str, workdir: str) -> tuple[str, str, int]:
             "--workdir", str(container_workdir),
             "--entrypoint", "bash", image, "-lc", command,
         ]
-        result = subprocess.run(
-            docker_command,
-            capture_output=True,
-            text=True,
-            timeout=600,
-        )
     else:
-        result = subprocess.run(
-            command,
-            shell=True,
-            cwd=working_directory,
-            capture_output=True,
-            text=True,
-        )
+        docker_command = [
+            "docker", "run", "--rm",
+            "--network=none",
+            "--memory=512m", "--memory-swap=512m",
+            "--pids-limit", "64",
+            "--volume", f"{WORKDIR}:/testbed",
+            "--workdir", str(container_workdir),
+            "--entrypoint", "sh", SANDBOX_IMAGE_NAME,
+            "-c", command,
+        ]
+
+    result = subprocess.run(
+        docker_command,
+        capture_output=True,
+        text=True,
+        timeout=600,
+    )
     return (
         str(result.stdout) if result.stdout else "",
         str(result.stderr) if result.stderr else "",
