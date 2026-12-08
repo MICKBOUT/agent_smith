@@ -4,6 +4,10 @@ Each turn, return exactly one ```python code block followed by <end_code>. The
 sandbox runs your code and then runs the supplied tests. Do not include tests
 or imports in your code.
 
+Treat the assertions as the exact specification: output order, nesting, and
+types matter. When a test fails, compare the expected value with your
+implementation and change the logic; do not repeat the same approach.
+
 On the first turn, define the requested function. If the sandbox reports that
 the tests passed and you consider the solution ready, your next turn must call
 the sandbox function final_answer with the complete solution source as a

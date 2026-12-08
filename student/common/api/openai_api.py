@@ -107,18 +107,32 @@ class ChatApi(ABC):
 
     @staticmethod
     def extract_code(message: str) -> str:
-        match = re.search(r"```python\s*(.*?)```", message, re.DOTALL | re.IGNORECASE)
-        if not match:
-            raise NoCodeBlockFound("No complete Python code block was found")
-        return match.group(1).strip()
+        blocks = re.findall(
+            r"```python\s*(.*?)(?:```|\Z)",
+            message,
+            re.DOTALL | re.IGNORECASE,
+        )
+        code_blocks = [
+            re.sub(
+                r"\s*(?:<end_code>|end_code)\s*\Z",
+                "",
+                block,
+                flags=re.IGNORECASE,
+            ).strip()
+            for block in blocks
+        ]
+        code_blocks = [block for block in code_blocks if block]
+        if not code_blocks:
+            raise NoCodeBlockFound("No non-empty Python code block was found")
+        return "\n\n".join(code_blocks)
 
     def _generate_once(self, client: openai.OpenAI) -> LLmGenerationOutput:
         try:
             request_messages = self._get_request_messages()
-            remaining_output = (self.MAX_OUTPUT_TOKENS - self.total_output_tokens) // 2
+            remaining_output = self.MAX_OUTPUT_TOKENS - self.total_output_tokens
             if remaining_output <= 0:
                 raise ValueError("Cumulative output token limit reached")
-            request = dict(
+            request: dict[str, Any] = dict(
                 model=self.llm_provider.MODEL_NAME,
                 messages=cast(list[openai.types.chat.ChatCompletionMessageParam], request_messages),
                 stop=["<end_code>"],
@@ -127,30 +141,69 @@ class ChatApi(ABC):
             )
             if self.tools:
                 request["tools"] = self.tools
+            request["extra_body"] = {
+                "reasoning": {
+                    "max_tokens": min(256, max(1, remaining_output // 2))
+                }
+            }
             self.total_requests += 1
-            response = client.chat.completions.create(**request)
+            try:
+                response = client.chat.completions.create(**request)
+            except openai.BadRequestError as exc:
+                reasoning_error_body = json.dumps(
+                    getattr(exc, "body", None),
+                    default=str,
+                )
+                if "reasoning" not in f"{exc} {reasoning_error_body}".lower():
+                    raise
+                request.pop("extra_body")
+                self.total_requests += 1
+                response = client.chat.completions.create(**request)
+
+            usage = getattr(response, "usage", None)
+            input_tokens, output_tokens = 0, 0
+            if usage is not None:
+                input_tokens = usage.prompt_tokens or 0
+                output_tokens = usage.completion_tokens or 0
+            self.total_input_tokens += input_tokens
+            self.total_output_tokens += output_tokens
+            self.last_input_tokens = input_tokens
+            self.last_output_tokens = output_tokens
 
             choices = getattr(response, "choices", None)
             if not choices:
                 raise NoneMessageError("The model returned no response choices")
 
-            message_obj = choices[0].message
+            choice = choices[0]
+            message_obj = choice.message
             message = message_obj.content
             tool_calls = [call.model_dump() for call in (message_obj.tool_calls or [])]
-
-            if not isinstance(message, str) and not tool_calls:
-                raise NoneMessageError
-
-            usage = getattr(response, "usage", None)
-            input_tokens, output_tokens = 0, 0
-            if usage is not None:
-                input_tokens, output_tokens = usage.prompt_tokens or 0, usage.completion_tokens or 0
-            self.total_input_tokens += input_tokens
-            self.total_output_tokens += output_tokens
-            response_text = message or ""
+            if isinstance(message, str):
+                response_text = message
+            elif isinstance(message, list):
+                text_parts = []
+                for part in message:
+                    text: Any = (
+                        part.get("text")
+                        if isinstance(part, dict)
+                        else getattr(part, "text", None)
+                    )
+                    if isinstance(text, str):
+                        text_parts.append(text)
+                response_text = "".join(text_parts)
+            else:
+                response_text = ""
             self.last_response = response_text
-            self.last_input_tokens = input_tokens
-            self.last_output_tokens = output_tokens
+            if not response_text.strip() and not tool_calls:
+                usage_details = getattr(usage, "completion_tokens_details", None)
+                reasoning_tokens = getattr(usage_details, "reasoning_tokens", None)
+                refusal = bool(getattr(message_obj, "refusal", None))
+                raise NoneMessageError(
+                    "The model returned no visible content "
+                    f"(finish_reason={getattr(choice, 'finish_reason', None)}, "
+                    f"completion_tokens={output_tokens}, "
+                    f"reasoning_tokens={reasoning_tokens}, refusal={refusal})"
+                )
             code = self.extract_code(response_text) if not tool_calls else ""
             return LLmGenerationOutput(
                 response=response_text,
@@ -162,7 +215,7 @@ class ChatApi(ABC):
             )
 
         except openai.APIStatusError as e:
-            detail = getattr(e, "body", None)
+            detail: Any = getattr(e, "body", None)
             if detail is None:
                 detail = getattr(getattr(e, "response", None), "text", None)
             print(

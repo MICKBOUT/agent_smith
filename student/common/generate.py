@@ -161,6 +161,12 @@ class Generate(ABC, Generic[TaskInput, ChatClient]):
 
                     self.iterations = iteration
                     request_started = time.monotonic()
+                    print(
+                        f"[{self.BENCHMARK} {self.task_id}] "
+                        f"Step {iteration}/{self.MAX_ITERATION}: "
+                        "waiting for model response...",
+                        flush=True,
+                    )
                     try:
                         should_stop = await self.run_step(
                             chat, client, iteration, remaining, request_started
@@ -553,7 +559,18 @@ class GenerateMbpp(Generate[MBPPTaskInput, ChatApiMbpp]):
             generated = chat.generate(timeout=remaining)
         except (NoneMessageError, NoCodeBlockFound) as exc:
             request_time_ms = (time.monotonic() - request_started) * 1000
-            self.error = str(exc)
+            if isinstance(exc, NoneMessageError):
+                self.error = (
+                    "The model returned no content. Return one non-empty "
+                    "Python code block containing the requested function. "
+                    f"Response details: {exc}"
+                )
+            else:
+                self.error = (
+                    "The response did not contain a non-empty Python code "
+                    "block. Return one complete Python code block containing "
+                    "the requested function."
+                )
             self.record_step(
                 chat,
                 LLmGenerationOutput(
