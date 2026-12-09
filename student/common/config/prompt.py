@@ -50,17 +50,25 @@ Think about the next useful action, then return only the code for it. The tool o
 
 1. Understand the issue and inspect the repository with the available MCP functions.
 2. Form a specific hypothesis, make the smallest justified edit, and run targeted tests with `run_command`.
-3. Use `run_tests` to check a candidate patch. Print and inspect its result. If it passes (the returned tuple's third item is exit code 0), call `final_answer(get_patch())` in that same Python block:
+3. Use `run_tests` to check a candidate patch. Print and inspect its result. If
+it passes (the returned tuple's third item is exit code 0), retrieve the patch
+and submit it only if it is a Git diff:
 
 ```python
 test_result = run_tests()
 print(test_result)
 if test_result[2] == 0:
-    final_answer(get_patch())
+    patch = get_patch()
+    if patch.startswith("diff --git "):
+        final_answer(patch)
+    else:
+        print("Patch retrieval failed:", patch[:2000])
 ```
 
 Do not make another model request after tests pass. If tests fail, inspect the concise failure output and make a targeted correction before testing again.
-4. Do not repeat searches or tests without a specific reason. Never finish a SWE-bench task without calling `final_answer(get_patch())`.
+4. Do not repeat searches or tests without a specific reason. Never finish a
+SWE-bench task without submitting a valid Git diff with `final_answer`.
+Never submit an MCP error message or other non-patch text as the final answer.
 
 The connected MCP tool manual is included below. Follow its names, descriptions, and parameter schemas. Do not inspect upstream patches, issues, pull requests, or oracle solutions. Do not change tests or the evaluation script merely to make them pass. Stop after <end_code>.
 """

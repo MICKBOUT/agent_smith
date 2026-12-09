@@ -25,7 +25,7 @@ get-task-swebench:
 get-task-both: get-task-swebench get-task-mbpp
 
 run-mbpp:
-	cd $(SRC) && env -u VIRTUAL_ENV uv run python -m agent_mbpp --model-name "$(MODEL_NAME)" --provider-url "$(PROVIDER_URL)"
+	cd moulinette && ./quickstart.sh mbpp --student-path ../student --model-name $(MODEL_NAME) --provider-url $(PROVIDER_URL)
 
 run-swebench:
 	cd $(SRC) && env -u VIRTUAL_ENV uv run python -m agent_swebench --model-name "$(MODEL_NAME)" --provider-url "$(PROVIDER_URL)"

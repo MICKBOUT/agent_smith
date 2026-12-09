@@ -390,7 +390,7 @@ class GenerateSwe(Generate[SWEBenchTaskInput, ChatApiSwe]):
                 for line in result.stdout.splitlines()
                 if line.startswith(marker)
             ]
-            if result is not None else []
+            if result is not None and result.returncode == 0 else []
         )
         if answer_lines:
             try:
@@ -401,9 +401,16 @@ class GenerateSwe(Generate[SWEBenchTaskInput, ChatApiSwe]):
                 if not isinstance(answer, str):
                     self.error = "Sandbox final_answer did not contain a patch string"
                 elif answer:
-                    self.solution = answer
-                    self.completed = True
-                    self.error = None
+                    if answer.startswith("diff --git "):
+                        self.solution = answer
+                        self.completed = True
+                        self.error = None
+                    else:
+                        sandbox_output += (
+                            "\nRejected final_answer: it did not contain a "
+                            "git diff patch. Retrieve a valid patch before "
+                            "submitting."
+                        )
                 else:
                     self.error = "Sandbox final_answer returned an empty patch"
 

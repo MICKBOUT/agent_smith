@@ -38,6 +38,32 @@ def load_swebench_repository(image: str) -> Iterator[Path]:
             check=True,
         )
 
+        has_git_head = subprocess.run(
+            ["git", "-C", str(workspace), "rev-parse", "--verify", "HEAD"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        ).returncode == 0
+        if not has_git_head:
+            subprocess.run(
+                ["git", "-C", str(workspace), "init", "--quiet"],
+                check=True,
+            )
+            subprocess.run(
+                ["git", "-C", str(workspace), "add", "--all"],
+                check=True,
+            )
+            subprocess.run(
+                [
+                    "git", "-C", str(workspace),
+                    "-c", "user.name=Agent Smith",
+                    "-c", "user.email=agent-smith@example.invalid",
+                    "commit", "--allow-empty", "--quiet",
+                    "-m", "SWE-bench baseline",
+                ],
+                check=True,
+            )
+
         # Keep one task container alive for the whole agent run. MCP tools edit
         # the host checkout, which is mounted here at the benchmark's /testbed.
         name = f"agent-smith-swebench-{uuid.uuid4().hex[:12]}"
@@ -46,8 +72,8 @@ def load_swebench_repository(image: str) -> Iterator[Path]:
                 "docker", "run", "--detach", "--name", name,
                 "--volume", f"{workspace}:/testbed",
                 "--workdir", "/testbed",
-                "--entrypoint", "sh", image,
                 "--network=none",
+                "--entrypoint", "sh", image,
                 "-c", "while :; do sleep 3600; done",
             ],
             text=True,

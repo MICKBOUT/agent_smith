@@ -357,6 +357,7 @@ def get_patch() -> str:
         The complete diff, or a readable error if git diff failed.
     """
     stdout, stderr, returncode = run_command(
+        "git add --intent-to-add -- . && "
         "git -c core.fileMode=false --no-pager diff HEAD --",
         str(WORKDIR),
     )
