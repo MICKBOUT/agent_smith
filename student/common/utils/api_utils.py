@@ -1,20 +1,13 @@
 import os
-import re
 from functools import lru_cache
 
-from common.config import Provider
-from common.models import NoCodeBlockFound
+from common.models import Provider
 
 
 @lru_cache(maxsize=1)
 def _load_dotenv() -> None:
     from dotenv import load_dotenv
     load_dotenv()
-
-
-def get_env_var(var_name: str) -> str | None:
-    _load_dotenv()
-    return os.getenv(var_name)
 
 
 def getAPIkeys(provider: Provider) -> tuple[str, ...]:
@@ -32,10 +25,3 @@ def getAPIkeys(provider: Provider) -> tuple[str, ...]:
 def getAPIkey(provider: Provider) -> str:
     """Return the first configured key for legacy callers."""
     return getAPIkeys(provider)[0]
-
-
-def extractCode(message: str) -> str:
-    match = re.search(r"```python\s*(.*?)```", message, re.DOTALL | re.IGNORECASE)
-    if not match:
-        raise NoCodeBlockFound("No complete Python code block was found")
-    return match.group(1).strip()

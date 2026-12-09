@@ -5,12 +5,11 @@ from typing import Any
 
 from common.api.openai_api import ChatApi
 from common.config import (
-    Provider,
     SYSTEM_PROMPT_SWE,
     MAX_INPUT_TOKENS_SWE,
     MAX_OUTPUT_TOKENS_SWE,
 )
-from common.models import NoCodeBlockFound, SWEBenchTaskInput
+from common.models import NoCodeBlockFound, SWEBenchTaskInput, Provider
 
 
 class ChatApiSwe(ChatApi):

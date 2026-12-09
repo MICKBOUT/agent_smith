@@ -15,8 +15,7 @@ from fastmcp.client.transports import StdioTransport
 from common.api import ChatApiMbpp, ChatApiSwe
 from common.config import (
     GENERATION_TIMEOUT_MBPP, GENERATION_TIMEOUT_SWE,
-    MAX_ITERATION_MBPP, MAX_ITERATION_SWE, SYSTEM_PROMPT_MBPP, SYSTEM_PROMPT_SWE,
-    Provider
+    MAX_ITERATION_MBPP, MAX_ITERATION_SWE, SYSTEM_PROMPT_MBPP, SYSTEM_PROMPT_SWE
 )
 from common.models import (
     LLmGenerationOutput,
@@ -25,7 +24,8 @@ from common.models import (
     NoCodeBlockFound,
     SolutionOutput,
     MBPPTaskInput,
-    SWEBenchTaskInput
+    SWEBenchTaskInput,
+    Provider
 )
 
 

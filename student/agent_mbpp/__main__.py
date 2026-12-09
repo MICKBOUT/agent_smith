@@ -8,8 +8,8 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--task-file", default="../cache/mbpp_task.json")
     parser.add_argument("--output", default="../cache/mbpp_solution.json")
-    parser.add_argument("--model-name", required=True, help="Model identifier to use")
-    parser.add_argument("--provider-url", required=True, help="OpenAI-compatible provider API base URL")
+    parser.add_argument("--model-name", default="gemini-3.5-flash-lite")
+    parser.add_argument("--provider-url", default="https://generativelanguage.googleapis.com/v1beta/openai/")
     args = parser.parse_args()
     try:
         config = UserConfig(

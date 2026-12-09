@@ -3,8 +3,8 @@ import json
 from pathlib import Path
 from common.generate import GenerateMbpp, GenerateSwe
 
-from common.config import Provider, ERRORTAG
-from common.models import SolutionOutput
+from common.config import ERRORTAG
+from common.models import SolutionOutput, Provider
 from common.utils import load_mbpp_question, load_swe_question, getAPIkey
 from sandbox.swebench_repo import load_swebench_repository
 

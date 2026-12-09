@@ -31,6 +31,11 @@ for the ablation, but also include other changes made between runs.
 Pass/fail uses the subject-compliant rule described above. `Wall time` is the
 agent-reported per-task wall-clock time.
 
+![Horizontal bars compare subject-compliant tasks passed; labels show mean combined input and output tokens per task.](benchmark_results/model_comparison.svg)
+
+*Figure 1. Main comparison runs only; token volume is a resource-use proxy, not
+monetary cost. Regenerate with `python3 benchmark_results/plot_model_comparison.py`.*
+
 | Provider | Model | Task | Result | Iterations | Input tokens | Output tokens | Wall time |
 |---|---|---|---:|---:|---:|---:|---:|
 | Google Generative Language | `gemini-3.5-flash-lite` | `django__django-14672` | Pass | 11 | 120130 | 501 | 19.7 s |

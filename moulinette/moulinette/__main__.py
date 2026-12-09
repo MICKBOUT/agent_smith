@@ -21,7 +21,7 @@ from moulinette.models import (
     MetricsValidationResult,
 )
 from moulinette.mbpp import InteractMBPP
-from moulinette.swebench import InteractSweBench, SEED_POOL, EXAM_POOL
+from moulinette.swebench import InteractSweBench, EXAM_POOL
 
 # Silences a harmless multiprocess.ResourceTracker AttributeError on Python 3.12 shutdown.
 try:

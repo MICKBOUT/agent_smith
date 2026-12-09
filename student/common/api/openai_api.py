@@ -13,9 +13,8 @@ from common.config import (
     SYSTEM_SUCCES_MESSAGE,
     SYSTEM_ERROR_MESSAGE,
 )
-from common.models import NoCodeBlockFound, NoneMessageError, LLmGenerationOutput
+from common.models import NoCodeBlockFound, NoneMessageError, LLmGenerationOutput, Provider
 from common.utils import getAPIkeys
-from common.config import Provider
 
 
 class ChatApi(ABC):

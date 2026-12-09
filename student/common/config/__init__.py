@@ -7,8 +7,12 @@ from common.config.config import (
     MAX_OUTPUT_TOKENS_MBPP, MAX_OUTPUT_TOKENS_SWE,
     MAX_ITERATION_MBPP, MAX_ITERATION_SWE
 )
-from common.config.prompt import SYSTEM_PROMPT_MBPP, SYSTEM_PROMPT_SWE, SYSTEM_SUCCES_MESSAGE, SYSTEM_ERROR_MESSAGE
-from common.config.provider import Provider
+from common.config.prompt import (
+    SYSTEM_PROMPT_MBPP,
+    SYSTEM_PROMPT_SWE,
+    SYSTEM_SUCCES_MESSAGE,
+    SYSTEM_ERROR_MESSAGE
+)
 
 __all__ = [
     "LOGTAG",
@@ -21,11 +25,10 @@ __all__ = [
     "MAX_INPUT_TOKENS_SWE",
     "MAX_OUTPUT_TOKENS_MBPP",
     "MAX_OUTPUT_TOKENS_SWE",
-    "SYSTEM_PROMPT_MBPP",
-    "SYSTEM_PROMPT_SWE",
     "MAX_ITERATION_MBPP",
     "MAX_ITERATION_SWE",
+    "SYSTEM_PROMPT_MBPP",
+    "SYSTEM_PROMPT_SWE",
     "SYSTEM_SUCCES_MESSAGE",
     "SYSTEM_ERROR_MESSAGE",
-    "Provider",
 ]

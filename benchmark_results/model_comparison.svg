@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="590" viewBox="0 0 1040 590" role="img">
+<title>Subject-compliant SWE-bench results and mean token use</title>
+<desc>Horizontal bars show tasks passed out of seven for ten main model runs. Labels show mean combined input and output tokens per task.</desc>
+<style>text{font-family:Arial,Helvetica,sans-serif;fill:#253247}.muted{fill:#667085}.grid{stroke:#d9e0e8;stroke-width:1}.bar-label{fill:#fff;font-size:12px;font-weight:700}.model{font-size:14px}.small{font-size:12px}</style>
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="32" y="38" font-size="23" font-weight="700">SWE-bench: solve rate and token use</text>
+<text x="32" y="62" class="muted" font-size="13">Ten main runs · seven fixed tasks per model · output cap enforced</text>
+<circle cx="690" cy="33" r="6" fill="#0072B2"/>
+<text x="702" y="38" class="small">Google Generative Language</text>
+<circle cx="885" cy="33" r="6" fill="#D55E00"/>
+<text x="897" y="38" class="small">OpenRouter</text>
+<text x="755" y="105" class="muted" font-size="12">Mean combined tokens/task</text>
+<line x1="300" y1="132" x2="300" y2="514" class="grid"/>
+<text x="300" y="540" text-anchor="middle" class="muted small">0</text>
+<line x1="355" y1="132" x2="355" y2="514" class="grid"/>
+<text x="355" y="540" text-anchor="middle" class="muted small">1</text>
+<line x1="410" y1="132" x2="410" y2="514" class="grid"/>
+<text x="410" y="540" text-anchor="middle" class="muted small">2</text>
+<line x1="465" y1="132" x2="465" y2="514" class="grid"/>
+<text x="465" y="540" text-anchor="middle" class="muted small">3</text>
+<line x1="520" y1="132" x2="520" y2="514" class="grid"/>
+<text x="520" y="540" text-anchor="middle" class="muted small">4</text>
+<line x1="575" y1="132" x2="575" y2="514" class="grid"/>
+<text x="575" y="540" text-anchor="middle" class="muted small">5</text>
+<line x1="630" y1="132" x2="630" y2="514" class="grid"/>
+<text x="630" y="540" text-anchor="middle" class="muted small">6</text>
+<line x1="685" y1="132" x2="685" y2="514" class="grid"/>
+<text x="685" y="540" text-anchor="middle" class="muted small">7</text>
+<text x="32" y="135" font-size="14" font-weight="700" fill="#0072B2">Google Generative Language</text>
+<text x="288" y="158" text-anchor="end" class="model">Gemini 3.6 Flash</text>
+<rect x="300" y="142" width="275" height="22" rx="4" fill="#0072B2"/>
+<text x="568" y="157" text-anchor="end" class="bar-label">5/7</text>
+<text x="755" y="158" class="model">257k</text>
+<text x="288" y="193" text-anchor="end" class="model">Gemini 3.5 Flash Lite</text>
+<rect x="300" y="177" width="220" height="22" rx="4" fill="#0072B2"/>
+<text x="513" y="192" text-anchor="end" class="bar-label">4/7</text>
+<text x="755" y="193" class="model">190k</text>
+<text x="288" y="228" text-anchor="end" class="model">Gemini 4 Hydrogen</text>
+<rect x="300" y="212" width="220" height="22" rx="4" fill="#0072B2"/>
+<text x="513" y="227" text-anchor="end" class="bar-label">4/7</text>
+<text x="755" y="228" class="model">246k</text>
+<text x="288" y="263" text-anchor="end" class="model">Gemini 3.8 Flash</text>
+<rect x="300" y="247" width="110" height="22" rx="4" fill="#0072B2"/>
+<text x="403" y="262" text-anchor="end" class="bar-label">2/7</text>
+<text x="755" y="263" class="model">189k</text>
+<text x="288" y="298" text-anchor="end" class="model">Gemini 4 Carbon</text>
+<rect x="300" y="282" width="110" height="22" rx="4" fill="#0072B2"/>
+<text x="403" y="297" text-anchor="end" class="bar-label">2/7</text>
+<text x="755" y="298" class="model">148k</text>
+<text x="32" y="347" font-size="14" font-weight="700" fill="#D55E00">OpenRouter</text>
+<text x="288" y="370" text-anchor="end" class="model">DeepSeek V4 Flash</text>
+<rect x="300" y="354" width="220" height="22" rx="4" fill="#D55E00"/>
+<text x="513" y="369" text-anchor="end" class="bar-label">4/7</text>
+<text x="755" y="370" class="model">83k</text>
+<text x="288" y="405" text-anchor="end" class="model">GPT-OSS 120B</text>
+<rect x="300" y="389" width="110" height="22" rx="4" fill="#D55E00"/>
+<text x="403" y="404" text-anchor="end" class="bar-label">2/7</text>
+<text x="755" y="405" class="model">71k</text>
+<text x="288" y="440" text-anchor="end" class="model">Gemma 3 27B IT</text>
+<rect x="300" y="424" width="55" height="22" rx="4" fill="#D55E00"/>
+<text x="348" y="439" text-anchor="end" class="bar-label">1/7</text>
+<text x="755" y="440" class="model">80k</text>
+<text x="288" y="475" text-anchor="end" class="model">Gemma 4 31B IT</text>
+<rect x="300" y="459" width="55" height="22" rx="4" fill="#D55E00"/>
+<text x="348" y="474" text-anchor="end" class="bar-label">1/7</text>
+<text x="755" y="475" class="model">229k</text>
+<text x="288" y="510" text-anchor="end" class="model">Solar Mini 4.5</text>
+<rect x="300" y="494" width="55" height="22" rx="4" fill="#D55E00"/>
+<text x="348" y="509" text-anchor="end" class="bar-label">1/7</text>
+<text x="755" y="510" class="model">17k</text>
+<text x="492" y="574" text-anchor="middle" class="muted small">Subject-compliant tasks passed (out of 7)</text>
+</svg>

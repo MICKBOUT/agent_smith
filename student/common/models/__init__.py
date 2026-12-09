@@ -10,9 +10,11 @@ from common.models.models_public import (
     SolutionOutput,
     StepMetrics,
 )
+
 from common.models.models_customs import (
     LLmGenerationOutput,
-    UserConfig
+    UserConfig,
+    Provider
 )
 
 __all__ = [
@@ -25,5 +27,6 @@ __all__ = [
     "SolutionOutput",
     "StepMetrics",
     "LLmGenerationOutput",
-    "UserConfig"
+    "UserConfig",
+    "Provider"
 ]
