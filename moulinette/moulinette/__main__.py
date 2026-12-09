@@ -325,8 +325,18 @@ class MoulinetteCLI:
         print(f"\n{yellow('='*60)}")
         print(yellow("FINAL RESULT"))
         print(f"{yellow('='*60)}")
-        overall_passed = passed and metrics_valid
+        agent_completed = solution_output.success
+        overall_passed = (
+            passed
+            and metrics_valid
+            and (benchmark != "swebench" or agent_completed)
+        )
         print(f"Correctness: {status_color(passed, 'PASSED', 'FAILED')}")
+        if benchmark == "swebench":
+            print(
+                f"Agent completion: "
+                f"{status_color(agent_completed, 'COMPLETED', 'INCOMPLETE')}"
+            )
         if not skip_metrics:
             print(f"Metrics: {status_color(metrics_valid, 'VALID', 'INVALID')}")
         print(f"Overall: {status_color(overall_passed, 'PASSED', 'FAILED')}")

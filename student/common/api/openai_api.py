@@ -21,7 +21,10 @@ from common.config import Provider
 class ChatApi(ABC):
     MAX_INPUT_TOKENS = 10000
     MAX_OUTPUT_TOKENS = 10000
-    INTERNAL_SERVER_ERROR_RETRIES = 3
+    MAX_OUTPUT_TOKENS_PER_REQUEST = 1024
+    MAX_REASONING_TOKENS_PER_REQUEST = 128
+    # Leave headroom for providers that report slightly more tokens than requested.
+    OUTPUT_TOKEN_SAFETY_MARGIN = 32
     llm_provider: Provider
     messages: list[dict[str, Any]]
 
@@ -33,7 +36,7 @@ class ChatApi(ABC):
     ):
         self.llm_provider = llm_provider
         self._set_question(question)
-        self._set_tools(tools)
+        self.tools = tools
         self.api_keys = getAPIkeys(llm_provider)
         self.api_key_index = 0
         self.total_requests = 0
@@ -41,9 +44,7 @@ class ChatApi(ABC):
         self.last_input_tokens = 0
         self.last_output_tokens = 0
         self.last_retries = 0
-
-    def _set_tools(self, tools: Optional[list[dict[str, Any]]]) -> None:
-        self.tools = tools
+        self.last_response_reasoning_only = False
 
     @abstractmethod
     def _set_question(self, question: Any) -> None:
@@ -66,11 +67,6 @@ class ChatApi(ABC):
             max_retries=0,
             timeout=timeout
         )
-
-    def print_models(self, client: openai.OpenAI) -> None:
-        models = [m.id for m in client.models.list()]
-        for model in models:
-            print(model)
 
     def _count_message_tokens(self, messages: list[dict[str, str]]) -> int:
         try:
@@ -126,26 +122,42 @@ class ChatApi(ABC):
             raise NoCodeBlockFound("No non-empty Python code block was found")
         return "\n\n".join(code_blocks)
 
-    def _generate_once(self, client: openai.OpenAI) -> LLmGenerationOutput:
+    def _generate_once(
+        self,
+        client: openai.OpenAI,
+        *,
+        disable_reasoning: bool = False,
+    ) -> LLmGenerationOutput:
         try:
-            request_messages = self._get_request_messages()
+            self.last_response_reasoning_only = False
             remaining_output = self.MAX_OUTPUT_TOKENS - self.total_output_tokens
-            if remaining_output <= 0:
+            if remaining_output <= self.OUTPUT_TOKEN_SAFETY_MARGIN:
                 raise ValueError("Cumulative output token limit reached")
+            request_messages = self._get_request_messages()
+            max_request_tokens = min(
+                remaining_output - self.OUTPUT_TOKEN_SAFETY_MARGIN,
+                self.MAX_OUTPUT_TOKENS_PER_REQUEST - self.OUTPUT_TOKEN_SAFETY_MARGIN,
+            )
             request: dict[str, Any] = dict(
                 model=self.llm_provider.MODEL_NAME,
                 messages=cast(list[openai.types.chat.ChatCompletionMessageParam], request_messages),
                 stop=["<end_code>"],
-                max_tokens=remaining_output,
+                max_tokens=max_request_tokens,
                 temperature=DEFAULT_TEMPERATURE,
             )
             if self.tools:
                 request["tools"] = self.tools
-            request["extra_body"] = {
-                "reasoning": {
-                    "max_tokens": min(256, max(1, remaining_output // 2))
+            reasoning = (
+                {"effort": "none"}
+                if disable_reasoning
+                else {
+                    "max_tokens": min(
+                        self.MAX_REASONING_TOKENS_PER_REQUEST,
+                        max(1, max_request_tokens // 2),
+                    )
                 }
-            }
+            )
+            request["extra_body"] = {"reasoning": reasoning}
             self.total_requests += 1
             try:
                 response = client.chat.completions.create(**request)
@@ -167,8 +179,8 @@ class ChatApi(ABC):
                 output_tokens = usage.completion_tokens or 0
             self.total_input_tokens += input_tokens
             self.total_output_tokens += output_tokens
-            self.last_input_tokens = input_tokens
-            self.last_output_tokens = output_tokens
+            self.last_input_tokens += input_tokens
+            self.last_output_tokens += output_tokens
 
             choices = getattr(response, "choices", None)
             if not choices:
@@ -194,10 +206,27 @@ class ChatApi(ABC):
             else:
                 response_text = ""
             self.last_response = response_text
+            usage_details = getattr(usage, "completion_tokens_details", None)
+            reasoning_tokens = getattr(usage_details, "reasoning_tokens", None)
+            refusal = bool(getattr(message_obj, "refusal", None))
+            self.last_response_reasoning_only = (
+                not response_text.strip()
+                and not tool_calls
+                and bool(reasoning_tokens)
+                and not refusal
+            )
             if not response_text.strip() and not tool_calls:
-                usage_details = getattr(usage, "completion_tokens_details", None)
-                reasoning_tokens = getattr(usage_details, "reasoning_tokens", None)
-                refusal = bool(getattr(message_obj, "refusal", None))
+                if self.last_response_reasoning_only and not disable_reasoning:
+                    print(
+                        f"{LOGTAG} Reasoning-only response; retrying once "
+                        "with reasoning disabled",
+                        flush=True,
+                    )
+                    self.last_retries += 1
+                    retry = self._generate_once(client, disable_reasoning=True)
+                    retry.input_tokens += input_tokens
+                    retry.output_tokens += output_tokens
+                    return retry
                 raise NoneMessageError(
                     "The model returned no visible content "
                     f"(finish_reason={getattr(choice, 'finish_reason', None)}, "
@@ -220,7 +249,6 @@ class ChatApi(ABC):
                 detail = getattr(getattr(e, "response", None), "text", None)
             print(
                 LOGTAG,
-                self.llm_provider.NAME,
                 f"{type(e).__name__} (HTTP {e.status_code}): {e}",
                 flush=True,
             )
@@ -268,7 +296,7 @@ class ChatApi(ABC):
             try:
                 with self._get_client(request_timeout, self.api_keys[key_index]) as client:
                     generated = self._generate_once(client)
-                    generated.retries = attempt
+                    generated.retries = self.last_retries
                     return generated
             except (openai.RateLimitError, openai.InternalServerError) as exc:
                 if attempt + 1 == len(self.api_keys):

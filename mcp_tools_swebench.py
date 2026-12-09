@@ -203,11 +203,18 @@ def search_code(pattern: str, file_pattern: str) -> str:
                 fnmatch.fnmatch(relative_path, file_pattern)
                 or fnmatch.fnmatch(path.name, file_pattern)
             ):
-                with open(path, "r") as f:
-                    for i, line in enumerate(f.readlines(), start=1):
-                        if re.search(pattern, line):
-                            absolute = path.resolve()
-                            matches += f"{absolute}:{i} {line}"
+                try:
+                    with open(path, "r", encoding="utf-8") as f:
+                        lines = f.readlines()
+                except UnicodeDecodeError:
+                    # Repositories may contain binary or legacy-encoded files.
+                    # They aren't searchable as UTF-8 source; skip only those
+                    # files while allowing filesystem and regex errors through.
+                    continue
+                for i, line in enumerate(lines, start=1):
+                    if re.search(pattern, line):
+                        absolute = path.resolve()
+                        matches += f"{absolute}:{i} {line}"
     return matches
 
 
@@ -306,10 +313,40 @@ def run_tests() -> tuple[str, str, int]:
             "A SWE-bench Docker container or image is required to run tests."
         )
 
-    return run_command(
+    stdout, stderr, returncode = run_command(
         f"bash -lc {shlex.quote(eval_script)}",
         workdir=str(WORKDIR),
     )
+    # SWE-bench scripts often don't use `set -e`: a failed test command can be
+    # followed by a successful cleanup command, hiding the test failure status.
+    test_output = stdout
+    start_marker = ">>>>> Start Test Output"
+    end_marker = ">>>>> End Test Output"
+    if start_marker in test_output and end_marker in test_output:
+        test_output = test_output.split(start_marker, 1)[1].split(end_marker, 1)[0]
+    if re.search(
+        r"(?im)^\s*(?:FAILED(?:\b|\s*\()|FAIL:|ERROR:)"
+        r"|^\s*=+\s+.*\b\d+\s+failed\b",
+        test_output + "\n" + stderr,
+    ):
+        returncode = returncode or 1
+
+    def summarize(output: str, limit: int = 6000) -> str:
+        if len(output) <= limit:
+            return output
+        omitted = len(output) - limit
+        return (
+            output[:limit // 2]
+            + f"\n[... {omitted} characters omitted ...]\n"
+            + output[-(limit // 2):]
+        )
+
+    status = "PASS" if returncode == 0 else "FAIL"
+    stdout = (
+        f"SWE-BENCH-TEST-STATUS: {status} (exit code {returncode})\n"
+        + summarize(stdout)
+    )
+    return stdout, summarize(stderr, limit=2000), returncode
 
 @mcp.tool
 def get_patch() -> str:
@@ -329,4 +366,4 @@ def get_patch() -> str:
 
 
 if __name__ == "__main__":
-    mcp.run(transport="stdio")
+    mcp.run(transport="stdio", show_banner=False)

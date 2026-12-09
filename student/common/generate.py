@@ -89,6 +89,11 @@ class Generate(ABC, Generic[TaskInput, ChatClient]):
     async def finalize(self, client: Any) -> None:
         return None
 
+    async def recover_after_run_error(self, error: Exception) -> bool:
+        """Let a benchmark recover artifacts after its tool session fails."""
+        del error
+        return False
+
     def record_step(
         self,
         chat: ChatClient,
@@ -204,6 +209,19 @@ class Generate(ABC, Generic[TaskInput, ChatClient]):
         except Exception as exc:
             if not self.error:
                 self.error = f"{self.BENCHMARK} run failed: {type(exc).__name__}: {exc}"
+            try:
+                recovered = await self.recover_after_run_error(exc)
+            except Exception as recovery_error:
+                self.error += (
+                    f"; workspace recovery failed: "
+                    f"{type(recovery_error).__name__}: {recovery_error}"
+                )
+            else:
+                if recovered:
+                    self.error = (
+                        f"Recovered a patch from the task workspace after "
+                        f"{type(exc).__name__}: {exc}"
+                    )
 
         return self.build_solution(chat, time.monotonic() - start_time)
 
@@ -215,6 +233,8 @@ class GenerateSwe(Generate[SWEBenchTaskInput, ChatApiSwe]):
     BENCHMARK = "swebench"
     ITERATION_LIMIT_ERROR = "Maximum SWE-bench iterations reached without retrieving a patch"
     MAX_CONSECUTIVE_GENERATION_ERRORS = 3
+    CONTEXT_COMPACTION_THRESHOLD = 12000
+    CONTEXT_RECENT_MESSAGES = 2
 
     def __init__(self, question: SWEBenchTaskInput, testbed_path: Path):
         self.tools: list[dict[str, Any]] = []
@@ -278,7 +298,7 @@ class GenerateSwe(Generate[SWEBenchTaskInput, ChatApiSwe]):
             )
 
         request_time_ms = (time.monotonic() - request_started) * 1000
-        sandbox_input = generated.code
+        sandbox_input = generated.sandbox_input
         llm_output = generated.response
         assistant_content = generated.response
         if generated.tool_calls:
@@ -363,21 +383,6 @@ class GenerateSwe(Generate[SWEBenchTaskInput, ChatApiSwe]):
                 f"{sandbox_output}"
             )
 
-        chat.messages.append({"role": "assistant", "content": assistant_content})
-        chat.messages.append({
-            "role": "user",
-            "content": f"Sandbox observation:\n{sandbox_output}",
-        })
-        self.record_step(
-            chat,
-            generated,
-            iteration,
-            request_time_ms,
-            sandbox_output,
-            llm_output=llm_output,
-            sandbox_input=sandbox_input,
-        )
-
         marker = "final_answer: "
         answer_lines = (
             [
@@ -388,22 +393,77 @@ class GenerateSwe(Generate[SWEBenchTaskInput, ChatApiSwe]):
             if result is not None else []
         )
         if answer_lines:
-            encoded_answer = answer_lines[-1]
             try:
-                answer = json.loads(encoded_answer)
+                answer = json.loads(answer_lines[-1])
             except json.JSONDecodeError:
                 self.error = "Sandbox returned an invalid final_answer payload"
-                return True
-            if not isinstance(answer, str):
-                self.error = "Sandbox final_answer did not contain a patch string"
-                return True
-            if answer:
-                self.solution = answer
-                self.completed = True
-                self.error = None
             else:
-                self.error = "Sandbox final_answer returned an empty patch"
+                if not isinstance(answer, str):
+                    self.error = "Sandbox final_answer did not contain a patch string"
+                elif answer:
+                    self.solution = answer
+                    self.completed = True
+                    self.error = None
+                else:
+                    self.error = "Sandbox final_answer returned an empty patch"
+
+        chat.messages.append({"role": "assistant", "content": assistant_content})
+        chat.messages.append({
+            "role": "user",
+            "content": f"Sandbox observation:\n{sandbox_output}",
+        })
+        self._compact_conversation(chat)
+        self.record_step(
+            chat,
+            generated,
+            iteration,
+            request_time_ms,
+            sandbox_output,
+            llm_output=llm_output,
+            sandbox_input=sandbox_input,
+        )
+
         return self.completed or bool(self.error)
+
+    def _compact_conversation(self, chat: ChatApiSwe) -> None:
+        """Keep the task and recent tool results while bounding SWE context."""
+        if chat._count_request_tokens(chat.messages) <= self.CONTEXT_COMPACTION_THRESHOLD:
+            return
+
+        # The system prompt and original task are the first two messages. Keep
+        # the latest two assistant/observation pairs verbatim for continuity.
+        fixed_messages = chat.messages[:2]
+        recent_start = max(2, len(chat.messages) - self.CONTEXT_RECENT_MESSAGES)
+        older_messages = chat.messages[2:recent_start]
+        recent_messages = chat.messages[recent_start:]
+
+        # Carry forward a bounded rolling note of prior actions and results.
+        # Preserve both ends of tool output so errors and final status survive.
+        notes = []
+        for message in older_messages:
+            content = message.get("content") or ""
+            if not content:
+                continue
+            content = " ".join(content.split())
+            if len(content) > 500:
+                content = content[:250] + " … " + content[-200:]
+            notes.append(f"{message.get('role', 'message')}: {content}")
+        summary = "\n".join(notes)
+        if len(summary) > 2500:
+            summary = summary[-2500:]
+
+        compacted = fixed_messages.copy()
+        if summary:
+            compacted.append({
+                "role": "system",
+                "content": (
+                    "Rolling SWE-bench context summary from earlier turns. "
+                    "Use it with the original task and recent observations:\n"
+                    + summary
+                ),
+            })
+        compacted.extend(recent_messages)
+        chat.messages = compacted
 
     def _record_invalid_generation(
         self,
@@ -514,8 +574,6 @@ class GenerateSwe(Generate[SWEBenchTaskInput, ChatApiSwe]):
                 and not patch_text.startswith("git diff failed")
             ):
                 self.solution = patch_text
-                self.completed = True
-                self.error = None
             elif not self.error:
                 self.error = patch_text or "No repository changes were produced"
         except Exception as exc:
@@ -523,6 +581,23 @@ class GenerateSwe(Generate[SWEBenchTaskInput, ChatApiSwe]):
                 self.error = (
                     f"Could not retrieve final patch: {type(exc).__name__}: {exc}"
                 )
+
+    async def recover_after_run_error(self, error: Exception) -> bool:
+        """Recover repository edits if the MCP transport closes unexpectedly."""
+        del error
+        result = subprocess.run(
+            ["git", "-c", "core.fileMode=false", "--no-pager", "diff", "HEAD", "--"],
+            cwd=self.testbed_path,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+        if result.returncode or not result.stdout:
+            return False
+        self.solution = result.stdout
+        return True
 
 
 class GenerateMbpp(Generate[MBPPTaskInput, ChatApiMbpp]):
