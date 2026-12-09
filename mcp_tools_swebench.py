@@ -4,7 +4,6 @@ from itertools import islice
 from sandbox.docker_init import IMAGE_NAME as SANDBOX_IMAGE_NAME
 
 import ast
-import json
 import fnmatch
 import re
 import subprocess
@@ -347,6 +346,7 @@ def run_tests() -> tuple[str, str, int]:
         + summarize(stdout)
     )
     return stdout, summarize(stderr, limit=2000), returncode
+
 
 @mcp.tool
 def get_patch() -> str:

@@ -138,8 +138,9 @@ outside the sandbox and are not subject to the sandbox execution timeout.
 - Network access to an OpenAI-compatible LLM API
 - A free-tier API key supplied through environment variables
 
-The project is not compatible with newer Python majors as the package metadata
-requires Python `>=3.10,<3.11`.
+The student agent requires Python `>=3.10,<3.11` and has its own environment.
+Moulinette is a separate project requiring Python `>=3.10`; the Makefile uses
+Python 3.12 for it by default.
 
 ## Installation
 
@@ -147,7 +148,7 @@ From the repository root:
 
 ```bash
 make install
-cd moulinette && uv sync
+cd moulinette && uv sync --python 3.12
 ```
 
 Create a `.env` file at the repository root or export variables in the shell:
@@ -171,7 +172,7 @@ make run-mbpp \
   PROVIDER_URL="https://provider.example/v1"
 
 cd moulinette
-uv run moulinette_eval validate mbpp \
+uv run --python 3.12 moulinette_eval validate mbpp \
   ../cache/mbpp_task.json ../cache/mbpp_solution.json
 ```
 
@@ -195,7 +196,7 @@ make run-swebench \
   PROVIDER_URL="https://provider.example/v1"
 
 cd moulinette
-uv run moulinette_eval validate swebench \
+uv run --python 3.12 moulinette_eval validate swebench \
   ../cache/swebench_task.json ../cache/swebench_solution.json
 ```
 
