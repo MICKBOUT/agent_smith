@@ -574,8 +574,6 @@ class GenerateSwe(Generate[SWEBenchTaskInput, ChatApiSwe]):
                 and not patch_text.startswith("git diff failed")
             ):
                 self.solution = patch_text
-                self.completed = True
-                self.error = None
             elif not self.error:
                 self.error = patch_text or "No repository changes were produced"
         except Exception as exc:
@@ -599,7 +597,6 @@ class GenerateSwe(Generate[SWEBenchTaskInput, ChatApiSwe]):
         if result.returncode or not result.stdout:
             return False
         self.solution = result.stdout
-        self.completed = True
         return True
 
 

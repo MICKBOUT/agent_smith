@@ -330,7 +330,23 @@ def run_tests() -> tuple[str, str, int]:
         test_output + "\n" + stderr,
     ):
         returncode = returncode or 1
-    return stdout, stderr, returncode
+
+    def summarize(output: str, limit: int = 6000) -> str:
+        if len(output) <= limit:
+            return output
+        omitted = len(output) - limit
+        return (
+            output[:limit // 2]
+            + f"\n[... {omitted} characters omitted ...]\n"
+            + output[-(limit // 2):]
+        )
+
+    status = "PASS" if returncode == 0 else "FAIL"
+    stdout = (
+        f"SWE-BENCH-TEST-STATUS: {status} (exit code {returncode})\n"
+        + summarize(stdout)
+    )
+    return stdout, summarize(stderr, limit=2000), returncode
 
 @mcp.tool
 def get_patch() -> str:
