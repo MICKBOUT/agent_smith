@@ -3,7 +3,7 @@ name = "moulinette"
 version = "0.1.0"
 description = "Moulinette for MBPP and SWE-bench evaluation"
 readme = "README.md"
-requires-python = ">=3.10,<3.15"
+requires-python = ">=3.10"
 dependencies = [
     "docker>=7.0.0",
     "fire>=0.7.1",

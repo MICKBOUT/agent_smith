@@ -1,6 +1,6 @@
-# Agent Smith
+*This project has been created as part of the 42 curriculum by pdauga, mboutte.*
 
-*This project has been created as part of the 42 curriculum by MICKBOUT.*
+# Agent Smith
 
 ## Description
 

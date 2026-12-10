@@ -8,7 +8,7 @@ SRC		= student
 CACHE	= cache
 # MODEL_NAME ?= deepseek/deepseek-v4-flash
 # PROVIDER_URL ?= "https://openrouter.ai/api/v1"
-MODEL_NAME ?= gemini-3.5-flash-lite
+MODEL_NAME ?= gemini-3.8-flash
 PROVIDER_URL ?= "https://generativelanguage.googleapis.com/v1beta/openai/"
 
 .PHONY: install get-task-mbpp get-task-swebench get-task-both run-mbpp run-swebench benchmark-swebench moulinette-mbpp moulinette-swe lint lint-strict clean
@@ -25,7 +25,7 @@ get-task-swebench:
 get-task-both: get-task-swebench get-task-mbpp
 
 run-mbpp:
-	cd moulinette && ./quickstart.sh mbpp --student-path ../student --model-name $(MODEL_NAME) --provider-url $(PROVIDER_URL)
+	cd $(SRC) && env -u VIRTUAL_ENV uv run python -m agent_mbpp --model-name "$(MODEL_NAME)" --provider-url "$(PROVIDER_URL)"
 
 run-swebench:
 	cd $(SRC) && env -u VIRTUAL_ENV uv run python -m agent_swebench --model-name "$(MODEL_NAME)" --provider-url "$(PROVIDER_URL)"

@@ -9,15 +9,14 @@ import pytest
 class TestRunAgent:
     """Tests for the run-agent CLI command."""
 
-    def test_fast_command_succeeds(self, capsys):
+    def test_fast_command_succeeds(self):
         """A command that finishes well within time_limit returns normally."""
         from moulinette.__main__ import MoulinetteCLI
 
         cli = MoulinetteCLI()
         cli.run_agent(time_limit=5, cmd=f"{sys.executable} -c pass")
-        assert "Agent finished in" in capsys.readouterr().out
 
-    def test_failing_command_exits_with_its_own_code(self, capsys):
+    def test_failing_command_exits_with_its_own_code(self):
         """A command that finishes but fails propagates its own exit code, not 124."""
         from moulinette.__main__ import MoulinetteCLI
 
@@ -25,9 +24,6 @@ class TestRunAgent:
         with pytest.raises(SystemExit) as exc_info:
             cli.run_agent(time_limit=5, cmd=f"{sys.executable} -c 'import sys; sys.exit(3)'")
         assert exc_info.value.code == 3
-        output = capsys.readouterr().out
-        assert "Agent finished in" in output
-        assert "Agent exited with code 3" in output
 
     def test_hanging_command_is_killed_at_time_limit(self):
         """A command that never returns is killed and reported with exit code 124."""

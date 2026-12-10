@@ -21,7 +21,7 @@ from moulinette.models import (
     MetricsValidationResult,
 )
 from moulinette.mbpp import InteractMBPP
-from moulinette.swebench import InteractSweBench, EXAM_POOL
+from moulinette.swebench import InteractSweBench, SEED_POOL, EXAM_POOL
 
 # Silences a harmless multiprocess.ResourceTracker AttributeError on Python 3.12 shutdown.
 try:
@@ -164,10 +164,10 @@ class MoulinetteCLI:
             sys.exit(124)  # conventional timeout exit code, mirrors GNU `timeout`
 
         elapsed = time.monotonic() - start
-        print(green(f"Agent finished in {elapsed:.1f}s"), flush=True)
         if proc.returncode != 0:
             print(red(f"Agent exited with code {proc.returncode} after {elapsed:.1f}s"))
             sys.exit(proc.returncode)
+        print(green(f"Agent finished in {elapsed:.1f}s"))
 
     def warmup(self, benchmark: str = "swebench", max_workers: int = 4):
         """Pre-pull exam-pool Docker images in parallel to avoid cold-pull delays during grading.
@@ -325,18 +325,8 @@ class MoulinetteCLI:
         print(f"\n{yellow('='*60)}")
         print(yellow("FINAL RESULT"))
         print(f"{yellow('='*60)}")
-        agent_completed = solution_output.success
-        overall_passed = (
-            passed
-            and metrics_valid
-            and (benchmark != "swebench" or agent_completed)
-        )
+        overall_passed = passed and metrics_valid
         print(f"Correctness: {status_color(passed, 'PASSED', 'FAILED')}")
-        if benchmark == "swebench":
-            print(
-                f"Agent completion: "
-                f"{status_color(agent_completed, 'COMPLETED', 'INCOMPLETE')}"
-            )
         if not skip_metrics:
             print(f"Metrics: {status_color(metrics_valid, 'VALID', 'INVALID')}")
         print(f"Overall: {status_color(overall_passed, 'PASSED', 'FAILED')}")

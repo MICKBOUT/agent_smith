@@ -1,6 +1,7 @@
 # ABOUTME: SWE-bench instance management, Docker container lifecycle, and patch evaluation.
 # ABOUTME: Provides InteractSweBench class as Fire CLI for listing/inspecting/evaluating SWE-bench tasks.
 import json
+import platform
 import random
 import subprocess
 import sys
