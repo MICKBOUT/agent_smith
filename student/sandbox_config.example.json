@@ -21,6 +21,6 @@
   "allowed_directories": [
     "/testbed"
   ],
-  "max_execution_time_seconds": 30,
+  "max_execution_time_seconds": 5,
   "max_memory_mb": 512
 }

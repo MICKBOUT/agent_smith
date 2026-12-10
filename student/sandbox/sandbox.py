@@ -631,5 +631,5 @@ async def async_main() -> None:
 def main():
     try:
         asyncio.run(async_main())
-    except OSError as err:
+    except BaseException as err:
         print(err)

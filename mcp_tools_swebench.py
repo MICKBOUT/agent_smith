@@ -43,8 +43,6 @@ def validate_mcp_paths(path_str: str, file: bool = True) -> Path:
         try:
             requested_path = WORKDIR / requested_path.relative_to(Path("/testbed"))
         except ValueError:
-            # Keep absolute host paths supported, then enforce the same
-            # repository boundary below.
             pass
 
     path = (WORKDIR / requested_path).resolve()
@@ -206,9 +204,6 @@ def search_code(pattern: str, file_pattern: str) -> str:
                     with open(path, "r", encoding="utf-8") as f:
                         lines = f.readlines()
                 except UnicodeDecodeError:
-                    # Repositories may contain binary or legacy-encoded files.
-                    # They aren't searchable as UTF-8 source; skip only those
-                    # files while allowing filesystem and regex errors through.
                     continue
                 for i, line in enumerate(lines, start=1):
                     if re.search(pattern, line):
@@ -316,8 +311,7 @@ def run_tests() -> tuple[str, str, int]:
         f"bash -lc {shlex.quote(eval_script)}",
         workdir=str(WORKDIR),
     )
-    # SWE-bench scripts often don't use `set -e`: a failed test command can be
-    # followed by a successful cleanup command, hiding the test failure status.
+
     test_output = stdout
     start_marker = ">>>>> Start Test Output"
     end_marker = ">>>>> End Test Output"
